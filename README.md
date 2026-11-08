@@ -1,5 +1,13 @@
 # Pulse Music
 
+## [Télécharger l’APK Android — version 0.1.0](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.1.0/Pulse-Music-0.1.0-debug.apk)
+
+**Android 8.0 minimum · APK de test · environ 15 Mo**
+
+[Voir la préversion et les instructions](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/tag/v0.1.0) · [Télécharger le SHA-256](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.1.0/SHA256SUMS.txt)
+
+Le dépôt est privé : connectez-vous à un compte GitHub autorisé pour télécharger l’APK.
+
 **Votre musique sur votre téléphone, même sans connexion.**
 
 Pulse Music est une application Android native pour écouter et organiser les fichiers musicaux déjà présents sur votre appareil : titres, albums, artistes, favoris et playlists. Elle continue la lecture en arrière-plan et retrouve la file en pause au prochain démarrage.
@@ -22,7 +30,7 @@ Captures réelles de l'émulateur avec un fichier WAV synthétique de validation
 
 ## Pour commencer
 
-1. Compiler et installer l'APK de développement en suivant les instructions ci-dessous.
+1. Télécharger l'APK avec le lien ci-dessus et l'installer sur Android, ou le compiler avec les instructions ci-dessous.
 2. Copier vos fichiers musicaux dans le dossier Musique du téléphone et laisser Android les indexer.
 3. Ouvrir Pulse Music, autoriser l'accès à l'audio, puis choisir **Actualiser la musique**.
 4. Toucher un titre pour le lire. Utiliser son menu pour l'ajouter à une playlist ou à la file d'attente.
