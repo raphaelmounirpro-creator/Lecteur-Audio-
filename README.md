@@ -1,6 +1,35 @@
 # Pulse Music
 
-Application Android native de lecture musicale locale. Projet en cours de développement à partir de `PULSE_MUSIC.md`. Aucun compte, publicité, abonnement ou service distant. Aucune permission Internet.
+**Votre musique sur votre téléphone, même sans connexion.**
+
+Pulse Music est une application Android native pour écouter et organiser les fichiers musicaux déjà présents sur votre appareil : titres, albums, artistes, favoris et playlists. Elle continue la lecture en arrière-plan et retrouve la file en pause au prochain démarrage.
+
+Le dépôt **Lecteur-Audio-** contient le code de Pulse Music. La version **0.1.0** est une première version de développement : elle a été validée sur émulateur Android 11 ; les essais sur téléphone et les versions Android récentes restent à compléter.
+
+**100 % gratuit** : aucun compte, abonnement, publicité, achat intégré, collecte de données ou service distant obligatoire. L'APK ne demande aucune permission Internet. Pulse Music ne fournit pas de catalogue musical : il lit vos propres fichiers.
+
+## Aperçu
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/accueil.png" alt="Accueil de Pulse Music avec historique et mini-lecteur" width="270"></td>
+    <td align="center"><img src="docs/images/lecteur.png" alt="Lecteur plein écran avec progression, commandes et file d'attente" width="270"></td>
+  </tr>
+  <tr><td align="center">Accueil et mini-lecteur</td><td align="center">Lecteur avec texte agrandi à 130 %</td></tr>
+</table>
+
+Captures réelles de l'émulateur avec un fichier WAV synthétique de validation. Aucun titre de démonstration n'est inclus dans l'application. Un fichier devenu indisponible reste visible dans l'historique pour préserver ses références.
+
+## Pour commencer
+
+1. Compiler et installer l'APK de développement en suivant les instructions ci-dessous.
+2. Copier vos fichiers musicaux dans le dossier Musique du téléphone et laisser Android les indexer.
+3. Ouvrir Pulse Music, autoriser l'accès à l'audio, puis choisir **Actualiser la musique**.
+4. Toucher un titre pour le lire. Utiliser son menu pour l'ajouter à une playlist ou à la file d'attente.
+
+Les favoris, playlists et écoutes restent sur l'appareil après fermeture. Désinstaller l'application efface ses données internes, sans supprimer vos fichiers musicaux.
+
+L'APK et son empreinte SHA-256 sont regroupés dans la [préversion de test 0.1.0](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/tag/v0.1.0). Son accès suit les droits du dépôt privé. Il s'agit d'un APK de débogage destiné aux essais.
 
 ## Première version de développement
 
@@ -13,7 +42,9 @@ Application Android native de lecture musicale locale. Projet en cours de dével
 - Sauvegarde de la file et de la position ; restauration en pause, désactivable dans les paramètres.
 - Interface sombre en français. Données stockées sur l'appareil, sauvegarde cloud Android désactivée.
 
-Ces fonctionnalités sont implémentées ; les vérifications effectivement exécutées sont consignées dans `docs/VALIDATION.md`.
+Ces fonctionnalités sont implémentées ; les vérifications effectivement exécutées sont consignées dans le [rapport de validation](docs/VALIDATION.md). Le premier lot a passé **9 tests JVM et 4 tests Android sur émulateur**. Android Lint relève 0 erreur et 19 avertissements non bloquants. Cela ne remplace pas les essais sur téléphone.
+
+Le [journal des versions](CHANGELOG.md), la [feuille de route](docs/ROADMAP.md) et le [cahier des charges complet](PULSE_MUSIC.md) détaillent le périmètre actuel et les évolutions prévues.
 
 ## Installation et compilation
 
@@ -21,12 +52,19 @@ Prérequis gratuits : Android Studio ou SDK Android en ligne de commande, JDK 17
 
 Ouvrir ce dossier dans Android Studio, sélectionner JDK 17 pour Gradle, synchroniser, puis lancer `app` sur un émulateur ou téléphone.
 
+```bash
+git clone https://github.com/raphaelmounirpro-creator/Lecteur-Audio-.git
+cd Lecteur-Audio-
+```
+
 En ligne de commande, définir `JAVA_HOME` et `ANDROID_HOME` (ou renseigner `sdk.dir` dans un `local.properties` non versionné), puis :
 
 ```powershell
 .\gradlew.bat testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
 .\gradlew.bat connectedDebugAndroidTest
 ```
+
+Sur Linux ou macOS : `bash ./gradlew testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest`.
 
 Si le lanceur UTP de Gradle ne démarre pas sur ce PC, les mêmes tests instrumentés peuvent être installés et exécutés directement avec ADB :
 
@@ -84,6 +122,12 @@ La file est sauvegardée chaque seconde et à l'arrêt normal du service. Une in
 
 Pour le NAS : ajouter `NasMusicSource` compatible OpenSubsonic et son routage par identifiant de source, puis pagination, disponibilité distante, téléchargement et stockage sécurisé des identifiants. Le Repository résout déjà une ressource de lecture par identifiant interne, via le contrat de source ; la V1 ne branche que MediaStore. La séparation de source permet de conserver l'essentiel des écrans. Privilégier Navidrome auto-hébergé et vérifier toutes les licences avant intégration.
 
-La règle **100 % gratuit** dans `PULSE_MUSIC.md` et `AGENTS.md` s'applique à toutes les évolutions. Les bibliothèques et sources officielles sont recensées dans `docs/DEPENDENCIES.md`.
+La règle **100 % gratuit** dans `PULSE_MUSIC.md` et `AGENTS.md` s'applique à toutes les évolutions. Les bibliothèques et sources officielles sont recensées dans [DEPENDENCIES.md](docs/DEPENDENCIES.md), avec un [inventaire des licences runtime](docs/RUNTIME_LICENSES.md). La licence de publication du code propre à Pulse Music n'est pas encore choisie ; les licences des dépendances ne définissent pas celle du projet.
 
 Pour régénérer l'inventaire des dépendances et de leurs licences POM : exécuter `:app:dependencyInventory`, puis `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/audit-licenses.ps1`. L'audit vérifie aussi les licences héritées des parents Maven et échoue si une licence reste absente. Actualiser la copie embarquée dans `app/src/main/assets/licenses/` avant distribution.
+
+## Vérification automatique GitHub
+
+Le workflow [Android CI](.github/workflows/android.yml) exécute les tests JVM, Android Lint, la compilation de l'application et celle des tests instrumentés à chaque push ou pull request. Il peut également être lancé manuellement depuis l'onglet Actions.
+
+Il ne lance pas d'émulateur : les quatre tests instrumentés doivent être exécutés sur un appareil ou émulateur avec les commandes ci-dessus. Le workflow ne publie ni APK, ni release, ni clé de signature. Aucun secret n'est nécessaire à cette compilation de débogage.
