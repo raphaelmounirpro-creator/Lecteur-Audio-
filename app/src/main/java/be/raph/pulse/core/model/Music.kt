@@ -1,0 +1,34 @@
+package be.raph.pulse.core.model
+
+data class SourceTrack(
+    val externalId: String, val contentUri: String, val title: String,
+    val artist: String, val album: String, val durationMs: Long,
+    val artworkUri: String?, val fingerprint: String,
+)
+
+data class PlaybackResource(val uri: String)
+
+/** A source discovers media; only the repository owns persistent user identities. */
+interface MusicSource {
+    val sourceId: String
+    suspend fun scan(): List<SourceTrack>
+    suspend fun resolvePlayback(externalId: String): PlaybackResource
+}
+
+data class IdentityCandidate(val trackId: String, val externalId: String, val fingerprint: String)
+
+object TrackIdentity {
+    fun match(track: SourceTrack, existing: List<IdentityCandidate>, claimed: Set<String>): String? {
+        val candidates = existing.filter { it.trackId !in claimed && it.fingerprint == track.fingerprint }
+        return candidates.singleOrNull { it.externalId == track.externalId }?.trackId
+            ?: candidates.singleOrNull()?.trackId
+    }
+}
+
+/** Only actual elapsed playing time counts, never seeking or paused time. */
+class ListeningCounter(private val durationMs: Long) {
+    var listenedMs = 0L
+        private set
+    val counted: Boolean get() = listenedMs >= if (durationMs > 0) minOf(30_000L, (durationMs / 2).coerceAtLeast(1L)) else 30_000L
+    fun add(elapsedMs: Long) { listenedMs += elapsedMs.coerceAtLeast(0L) }
+}
