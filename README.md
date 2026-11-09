@@ -1,141 +1,112 @@
 # Pulse Music
 
-## [Télécharger l’APK Android — version 0.1.0](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.1.0/Pulse-Music-0.1.0-debug.apk)
+## [Télécharger la préversion publiée 0.1.0](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.1.0/Pulse-Music-0.1.0-debug.apk)
 
-**Android 8.0 minimum · APK de test · environ 15 Mo**
+**Développement actuel : 0.2.0.** Le lien ci-dessus correspond à la préversion déjà publiée. Les nouveaux APK locaux 0.2.0 sont décrits dans le rapport de validation ; leur publication est une opération distincte. Le dépôt est privé : un compte GitHub autorisé est nécessaire pour télécharger les fichiers de la release.
 
-[Voir la préversion et les instructions](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/tag/v0.1.0) · [Télécharger le SHA-256](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.1.0/SHA256SUMS.txt)
+Pulse Music lit et organise les fichiers musicaux du téléphone, entièrement hors ligne. Aucun compte, abonnement, achat intégré, publicité, collecte ou service externe obligatoire. L’application ne fournit pas de catalogue musical et ne demande aucune permission Internet.
 
-Le dépôt est privé : connectez-vous à un compte GitHub autorisé pour télécharger l’APK.
+## Interface et fonctions
 
-**Votre musique sur votre téléphone, même sans connexion.**
-
-Pulse Music est une application Android native pour écouter et organiser les fichiers musicaux déjà présents sur votre appareil : titres, albums, artistes, favoris et playlists. Elle continue la lecture en arrière-plan et retrouve la file en pause au prochain démarrage.
-
-Le dépôt **Lecteur-Audio-** contient le code de Pulse Music. La version **0.1.0** est une première version de développement : elle a été validée sur émulateur Android 11 ; les essais sur téléphone et les versions Android récentes restent à compléter.
-
-**100 % gratuit** : aucun compte, abonnement, publicité, achat intégré, collecte de données ou service distant obligatoire. L'APK ne demande aucune permission Internet. Pulse Music ne fournit pas de catalogue musical : il lit vos propres fichiers.
-
-## Aperçu
+L’interface bleu nuit/violet reprend la direction visuelle fournie par l’utilisateur : surfaces translucides, lecteur circulaire et collection d’albums en vinyles numériques. Elle utilise les vraies métadonnées et pochettes de la bibliothèque, sans faux artistes ou recommandations inventées.
 
 <table>
-  <tr>
-    <td align="center"><img src="docs/images/accueil.png" alt="Accueil de Pulse Music avec historique et mini-lecteur" width="270"></td>
-    <td align="center"><img src="docs/images/lecteur.png" alt="Lecteur plein écran avec progression, commandes et file d'attente" width="270"></td>
-  </tr>
-  <tr><td align="center">Accueil et mini-lecteur</td><td align="center">Lecteur avec texte agrandi à 130 %</td></tr>
+  <tr><td><img src="docs/images/v02-collection.png" alt="Collection de vinyles Pulse Music" width="260"></td><td><img src="docs/images/v02-player.png" alt="Lecteur circulaire Pulse Music" width="260"></td></tr>
 </table>
 
-Captures réelles de l'émulateur avec un fichier WAV synthétique de validation. Aucun titre de démonstration n'est inclus dans l'application. Un fichier devenu indisponible reste visible dans l'historique pour préserver ses références.
+Captures natives avec fichiers de test : [égaliseur](docs/images/v02-equalizer.png), [paysage](docs/images/v02-landscape.png) et [grand écran](docs/images/v02-tablet.png). Aucun morceau de démonstration n’est embarqué dans l’APK.
 
-## Pour commencer
+- Bibliothèque locale : titres, albums, artistes, favoris, playlists et recherche avec accents normalisés.
+- Media3/ExoPlayer dans un service indépendant : lecture, pause, précédent/suivant, progression, aléatoire, répétition, file modifiable, notification et commandes système.
+- Reprise de la file et de la position en pause, sans lecture automatique à l’ouverture.
+- Égaliseur basses/médiums/aigus de −12 à +12 dB, activable, avec profils nommés sauvegardés. Les fréquences et limites réelles dépendent de l’effet fourni par l’appareil ; une absence de prise en charge est signalée. Un gain élevé peut saturer le son.
+- Mix Calme, Énergie, Concentration et Entraînement : classez vos morceaux depuis leur menu d’actions, puis choisissez une humeur à l’accueil. Ce classement est manuel, local et modifiable ; il n’utilise aucune API d’IA.
+- Collection interactive : touchez un vinyle pour ouvrir l’album et lancer ses titres.
+- Historique, temps réellement joué et classements persistants.
+- Navigation par rail sur grand écran et lecteur en deux colonnes en paysage/tablette. Libellés d’accessibilité, curseurs natifs ajustables et contenu défilant avec grands caractères.
 
-1. Télécharger l'APK avec le lien ci-dessus et l'installer sur Android, ou le compiler avec les instructions ci-dessous.
-2. Copier vos fichiers musicaux dans le dossier Musique du téléphone et laisser Android les indexer.
-3. Ouvrir Pulse Music, autoriser l'accès à l'audio, puis choisir **Actualiser la musique**.
-4. Toucher un titre pour le lire. Utiliser son menu pour l'ajouter à une playlist ou à la file d'attente.
+## Utilisation
 
-Les favoris, playlists et écoutes restent sur l'appareil après fermeture. Désinstaller l'application efface ses données internes, sans supprimer vos fichiers musicaux.
+1. Installer l’APK debug pour mettre à jour une ancienne installation debug.
+2. Copier les fichiers musicaux sur le téléphone et laisser Android les indexer.
+3. Autoriser l’accès audio et choisir **Actualiser la musique**.
+4. Toucher un titre ; son menu permet l’ajout à une playlist, à la file ou à un mix d’humeur.
+5. Ouvrir **Paramètres → Égaliseur et profils audio** pour régler le son.
 
-L'APK et son empreinte SHA-256 sont regroupés dans la [préversion de test 0.1.0](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/tag/v0.1.0). Son accès suit les droits du dépôt privé. Il s'agit d'un APK de débogage destiné aux essais.
+Le mini-lecteur reste accessible pendant la navigation. L’interface n’a pas besoin d’authentification.
 
-## Première version de développement
+## Bibliothèque et grandes collections
 
-- Scan des vrais fichiers musicaux indexés par Android MediaStore, avec titre, artiste, album et pochette disponible.
-- Bibliothèque, albums, artistes, favoris et recherche réactive dans Room.
-- Playlists persistantes : création, renommage, suppression confirmée, ajout, retrait et ordre des titres.
-- Media3/ExoPlayer dans un MediaSessionService : lecture, pause, précédent/suivant, progression, répétition, aléatoire, file modifiable, notification et intégration des commandes système.
-- Mini-lecteur et lecteur complet, sans instance audio créée par les écrans.
-- Historique récent, temps réellement joué, classements des titres et artistes.
-- Sauvegarde de la file et de la position ; restauration en pause, désactivable dans les paramètres.
-- Interface sombre en français. Données stockées sur l'appareil, sauvegarde cloud Android désactivée.
+Le scan utilise MediaStore hors du thread principal. L’identité interne UUID reste distincte de l’identifiant MediaStore, de la source et de l’URI de lecture. Un index FTS4 normalisé permet de rechercher « ecole » pour « École » et « coeur » pour « Cœur ». Les mots sont recherchés par préfixes, combinés entre eux ; les 500 premiers résultats sont affichés pour les requêtes larges. Les requêtes de ponctuation utilisent une recherche littérale avec échappement.
 
-Ces fonctionnalités sont implémentées ; les vérifications effectivement exécutées sont consignées dans le [rapport de validation](docs/VALIDATION.md). Le premier lot a passé **9 tests JVM et 4 tests Android sur émulateur**. Android Lint relève 0 erreur et 19 avertissements non bloquants. Cela ne remplace pas les essais sur téléphone.
+Le rapprochement des identités est indexé par empreinte plutôt qu’une comparaison de chaque titre avec tous les autres. Le scan réutilise les empreintes si taille, date de modification et génération MediaStore disponible sont inchangées. **Analyse complète** relit tous les fichiers : elle reste nécessaire si un contenu a été remplacé sans changement observable de ces métadonnées. Modifier les tags intégrés ou réencoder un fichier change son empreinte ; la conservation de son identité n’est alors pas garantie.
 
-Le [journal des versions](CHANGELOG.md), la [feuille de route](docs/ROADMAP.md) et le [cahier des charges complet](PULSE_MUSIC.md) détaillent le périmètre actuel et les évolutions prévues.
+Les fichiers nouveaux ou modifiés sont sondés avec MediaExtractor avant indexation. Les fichiers illisibles sont signalés dans Paramètres, sans supprimer leurs anciens favoris ou références de playlist. Une corruption située plus loin dans un flux peut n’être détectée qu’à la lecture et être remontée par Media3.
 
-## Installation et compilation
+Les pochettes sont décodées hors du thread principal, échantillonnées à 512 px maximum et mises en cache en mémoire (16 Mo). Les images intégrées au fichier servent de repli lorsqu’une pochette d’album n’est pas disponible. Les fichiers audio ne sont jamais effacés par l’application.
 
-Prérequis gratuits : Android Studio ou SDK Android en ligne de commande, JDK 17, plateforme Android 36, Build Tools 35, accès Internet pour télécharger les dépendances de développement. L'application installée fonctionne hors ligne. Android 8.0/API 26 minimum.
+## Sauvegardes et restauration
 
-Ouvrir ce dossier dans Android Studio, sélectionner JDK 17 pour Gradle, synchroniser, puis lancer `app` sur un émulateur ou téléphone.
+Dans **Paramètres → Sauvegardes locales** :
+
+- **Exporter les playlists** : listes, ordre et métadonnées d’identification des morceaux associés.
+- **Tout sauvegarder** : playlists, favoris, humeurs, écoutes, préférence de reprise et égaliseur/profils.
+- **Importer une sauvegarde** : sélectionner un JSON Pulse Music et confirmer sa fusion.
+
+La destination est choisie avec le sélecteur de documents Android, sans accès général aux fichiers ni cloud imposé. Le JSON ne contient pas les fichiers audio, les droits d’accès aux URI ou la file de lecture courante. Il peut contenir votre historique musical : conservez-le dans un emplacement adapté.
+
+L’import valide le format, les tailles et les références avant d’écrire. Les données Room sont fusionnées dans une transaction, sans supprimer les playlists actuelles. Un second import ne duplique pas les favoris, liens de playlist ou événements. Les titres sont rapprochés prudemment par identité/empreinte ; les nouveaux titres restent indisponibles jusqu’au prochain scan. Les noms et ordres déjà présents sont conservés ; les éléments manquants sont ajoutés à la suite. Les profils audio sont fusionnés par identifiant, avec une limite de 50 profils.
+
+Limite : 32 Mo par fichier de sauvegarde pour borner la mémoire. Les réglages DataStore sont enregistrés après la transaction Room ; en cas d’erreur de stockage à ce stade, les données musicales peuvent déjà avoir été fusionnées. La restauration est répétable. Une désinstallation efface les données internes : **exporter avant de désinstaller**.
+
+## Compilation et installation
+
+Prérequis gratuits : JDK 17, SDK Android avec plateforme 36 et Build Tools 35, Android Studio ou outils en ligne de commande. Android 8.0/API 26 minimum. Internet sert au téléchargement des dépendances de compilation, jamais au fonctionnement de l’APK.
 
 ```bash
 git clone https://github.com/raphaelmounirpro-creator/Lecteur-Audio-.git
 cd Lecteur-Audio-
 ```
 
-En ligne de commande, définir `JAVA_HOME` et `ANDROID_HOME` (ou renseigner `sdk.dir` dans un `local.properties` non versionné), puis :
+Ouvrir le dossier dans Android Studio, choisir JDK 17 et synchroniser Gradle. Pour la ligne de commande, définir JAVA_HOME et ANDROID_HOME, ou renseigner sdk.dir dans un local.properties non versionné.
 
 ```powershell
 .\gradlew.bat testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
-.\gradlew.bat connectedDebugAndroidTest
-```
-
-Sur Linux ou macOS : `bash ./gradlew testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest`.
-
-Si le lanceur UTP de Gradle ne démarre pas sur ce PC, les mêmes tests instrumentés peuvent être installés et exécutés directement avec ADB :
-
-```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-device.ps1 -Serial emulator-5556
 ```
 
-Adapter le numéro de série à `adb devices`. Ce script vérifie le résultat du runner et conserve son rapport dans `output/qa/instrumentation.txt`.
+Sur Linux/macOS : `bash ./gradlew testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest`. Adapter le numéro de série à `adb devices`. Le script ADB contrôle le résultat du runner, au-delà du seul code de sortie, et conserve le rapport dans `output/qa/instrumentation.txt`.
 
-Sur ce PC, `scripts/build.ps1` détecte également les outils préexistants du dossier Sport et conserve ses caches dans `.tools/` de Pulse Music :
+Sur le PC de développement, `scripts/build.ps1` peut réutiliser les outils Android existants. L’option PowerShell ExecutionPolicy Bypass ne s’applique qu’au processus lancé.
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1
-```
-
-Le paramètre `-ExecutionPolicy Bypass` s'applique uniquement au processus lancé ; il ne modifie pas la stratégie Windows permanente. Le script utilise une clé de débogage locale si elle existe, sinon le comportement Android standard. Ne jamais utiliser la clé de débogage pour une publication définitive.
-
-APK produit : `app/build/outputs/apk/debug/app-debug.apk`. Il s'agit d'un APK de développement, pas d'une release de production. Installation :
+APK debug : `app/build/outputs/apk/debug/app-debug.apk`.
 
 ```powershell
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Copier vos morceaux dans le dossier Musique du téléphone, ouvrir Pulse Music, autoriser l'accès audio et sélectionner **Actualiser la musique**. L'indexation système doit avoir détecté les fichiers. Aucun morceau de démonstration n'est livré.
+La variante release active la réduction de code et de ressources et exige les secrets de signature locaux : voir [PRODUCTION.md](docs/PRODUCTION.md). **Une release signée avec une autre clé ne peut pas mettre à jour directement une installation debug.** Sauvegarder avant toute désinstallation.
 
-## Permissions
+## Architecture et données
 
-`READ_MEDIA_AUDIO` à partir d'Android 13, `READ_EXTERNAL_STORAGE` jusqu'à Android 12L. Autorisations de service audio au premier plan et verrou de veille pour la lecture écran verrouillé. Aucun accès général aux fichiers, réseau, contacts, localisation ou microphone. En cas de refus définitif, réactiver l'audio dans les paramètres Android de l'application.
+Un module `app`, MVVM avec Repository. `core/model` définit les contrats et règles de recherche/audio ; `data/source` interroge MediaStore ; `data/database` contient Room et ses migrations ; `data/backup` gère le JSON portable. `playback` possède l’unique lecteur et l’égaliseur de session. DataStore conserve les préférences et profils.
 
-## Architecture
+Le schéma Room 2 ajoute l’index de recherche, les métadonnées de scan et les humeurs. La migration 1→2 préserve les données existantes et reconstruit l’index. Les schémas sont exportés dans `app/schemas`. Aucune migration destructive de secours.
 
-Un module `app`, MVVM et Repository. `core/model` définit le contrat `MusicSource`, les ressources et règles d'identité ; `data/source` interroge MediaStore ; `data/database` contient Room ; `data/repository` rapproche et organise les données. `playback` possède le lecteur et expose un contrôleur de session. `feature/MusicViewModel.kt` fournit les états observés par les écrans de `navigation`. `core/designsystem` contient le thème et composants partagés. DataStore conserve les préférences.
+Une écoute compte une seule fois après 30 secondes réellement jouées, ou la moitié de la durée pour un titre plus court. Les pauses et déplacements dans le morceau n’ajoutent pas de temps. La file est sauvegardée chaque seconde ; une fermeture brutale peut perdre la dernière seconde.
 
-Room exporte son schéma dans `app/schemas`. La base commence en version 1 ; aucun historique antérieur n'existe à migrer. Toute modification future du schéma doit fournir une migration et un test de conservation des données. Aucune migration destructive de secours.
+## Permissions et confidentialité
 
-## Identités et fichiers absents
+Accès audio selon Android : READ_MEDIA_AUDIO à partir d’Android 13, READ_EXTERNAL_STORAGE jusqu’à Android 12L. Service audio au premier plan, verrou de veille et MODIFY_AUDIO_SETTINGS pour l’égaliseur. Aucun accès général aux fichiers, réseau, contacts, localisation ou microphone. Sauvegardes cloud automatiques désactivées ; l’export reste une action choisie par l’utilisateur.
 
-Chaque titre possède un UUID interne, une source, un identifiant externe et une URI actuelle. L'empreinte SHA-256 du contenu permet le rapprochement après déplacement. L'identifiant MediaStore seul ne suffit jamais : s'il désigne un contenu remplacé, une nouvelle identité est créée. Une correspondance ambiguë entre plusieurs fichiers identiques n'est pas fusionnée automatiquement. Les fichiers absents deviennent indisponibles ; leurs favoris et références de playlist restent conservés.
+## Validation et évolutions
 
-Limites : le premier scan et les actualisations lisent entièrement les fichiers pour calculer leur empreinte, ce qui peut prendre du temps sur une grande collection. Une modification des métadonnées intégrées change le contenu et donc l'empreinte ; l'identité ne sera pas automatiquement retrouvée. Pas de reconnaissance acoustique, fusion de doublons ou suivi garanti après réencodage. Les fichiers non lisibles sont ignorés et les anciennes références deviennent indisponibles.
+Voir [la validation 0.2.0](docs/VALIDATION_0.2.md), [la validation initiale](docs/VALIDATION.md), [la feuille de route](docs/ROADMAP.md) et [les pistes d’amélioration](docs/AMELIORATIONS.md).
 
-## Écoutes et reprise
+Le workflow [Android CI](.github/workflows/android.yml) exécute les tests JVM, Lint et la compilation des APK debug et de tests sur GitHub. Il ne lance pas d’émulateur et ne publie ni APK ni clé. Un résultat local ne vaut pas confirmation d’une CI distante.
 
-Une session d'écoute est créée à chaque transition de morceau dans le service, indépendamment des écrans. Seul le temps pendant lequel ExoPlayer lit réellement est ajouté, par incréments monotones ; une recherche dans le titre ne rajoute pas de temps. Une lecture compte une seule fois après 30 secondes jouées, ou la moitié de la durée pour un titre plus court. Durée inconnue : seuil de 30 secondes. Les mises à jour utilisent le même identifiant d'événement, sans doublon sur navigation ou rotation.
+Le NAS/OpenSubsonic, le streaming et les téléchargements restent des évolutions futures. L’architecture résout déjà une ressource de lecture par source, sans serveur fictif. Le fonctionnement local restera autonome et gratuit.
 
-La file est sauvegardée chaque seconde et à l'arrêt normal du service. Une interruption brutale peut perdre la dernière seconde ; l'arrêt forcé Android interrompt la musique. La restauration omet les fichiers devenus indisponibles et ne démarre jamais automatiquement le son. Les codecs réellement pris en charge dépendent de Media3 et du téléphone.
+## Licences
 
-## Limites et prochaines étapes
-
-- Les résultats de recherche utilisent `LIKE` avec échappement des caractères `%` et `_`, sans index plein texte : à mesurer sur les grandes collections avant d'ajouter FTS. La normalisation des accents reste à améliorer.
-- Validation matérielle Bluetooth, casque, appels entrants et versions Android récentes à compléter selon `docs/VALIDATION.md`.
-- Présentation optimisée d'abord pour téléphone ; une navigation dédiée aux grandes tablettes reste à développer.
-- Export/import des playlists et sauvegarde manuelle non implémentés. Désinstaller l'application efface les données internes.
-- Pas de serveur NAS, streaming, authentification distante ou téléchargement dans cette version.
-
-Pour le NAS : ajouter `NasMusicSource` compatible OpenSubsonic et son routage par identifiant de source, puis pagination, disponibilité distante, téléchargement et stockage sécurisé des identifiants. Le Repository résout déjà une ressource de lecture par identifiant interne, via le contrat de source ; la V1 ne branche que MediaStore. La séparation de source permet de conserver l'essentiel des écrans. Privilégier Navidrome auto-hébergé et vérifier toutes les licences avant intégration.
-
-La règle **100 % gratuit** dans `PULSE_MUSIC.md` et `AGENTS.md` s'applique à toutes les évolutions. Les bibliothèques et sources officielles sont recensées dans [DEPENDENCIES.md](docs/DEPENDENCIES.md), avec un [inventaire des licences runtime](docs/RUNTIME_LICENSES.md). La licence de publication du code propre à Pulse Music n'est pas encore choisie ; les licences des dépendances ne définissent pas celle du projet.
-
-Pour régénérer l'inventaire des dépendances et de leurs licences POM : exécuter `:app:dependencyInventory`, puis `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/audit-licenses.ps1`. L'audit vérifie aussi les licences héritées des parents Maven et échoue si une licence reste absente. Actualiser la copie embarquée dans `app/src/main/assets/licenses/` avant distribution.
-
-## Vérification automatique GitHub
-
-Le workflow [Android CI](.github/workflows/android.yml) exécute les tests JVM, Android Lint, la compilation de l'application et celle des tests instrumentés à chaque push ou pull request. Il peut également être lancé manuellement depuis l'onglet Actions.
-
-Il ne lance pas d'émulateur : les quatre tests instrumentés doivent être exécutés sur un appareil ou émulateur avec les commandes ci-dessus. Le workflow ne publie ni APK, ni release, ni clé de signature. Aucun secret n'est nécessaire à cette compilation de débogage.
+Code du projet : [MIT](LICENSE). Bibliothèques : [inventaire des licences](docs/RUNTIME_LICENSES.md) et [dépendances](docs/DEPENDENCIES.md). Aucun SDK commercial payant, publicité ou API à crédits. Les textes MIT, Apache et protobuf BSD sont embarqués dans l’APK.

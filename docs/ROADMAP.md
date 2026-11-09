@@ -1,27 +1,26 @@
 # Feuille de route Pulse Music
 
-## 1. Confirmer le comportement sur téléphone
+## Implémenté dans la version locale 0.2.0
 
-Tester un appareil réel et Android 13 puis Android 15/16 : permissions, écran verrouillé, notification, commandes Bluetooth, débranchement du casque, appels et économie d'énergie. Conserver un compte rendu par appareil ; corriger les différences avant une release destinée à un usage régulier.
+- Refonte inspirée de la référence : fond bleu/violet, surfaces translucides, lecteur circulaire et albums en vinyles.
+- Recherche sans accents, cache des empreintes, diagnostics des fichiers illisibles et pochettes mises en cache.
+- Export/import de playlists et sauvegarde des favoris, humeurs, écoutes et réglages.
+- Égaliseur et profils audio locaux ; mix d’humeur classés manuellement.
+- Rail sur grand écran, lecteur adaptatif et libellés d’accessibilité.
+- Licence MIT et signature de production locale avec scripts de récupération.
 
-## 2. Renforcer la bibliothèque locale
+Les contrôles réels figurent dans [VALIDATION_0.2.md](VALIDATION_0.2.md). La signature ne remplace pas les essais matériels.
 
-Mesurer scan, calcul d'empreintes et recherche sur une collection volumineuse. Améliorer la normalisation des accents et ajouter un index plein texte si les mesures le justifient. Tester les pochettes et métadonnées variées, les fichiers corrompus et les remplacements de fichiers.
+## Priorité suivante : essais sur téléphone réel
 
-Critère de réussite : favoris et playlists conservés après réindexation, interface réactive, erreurs récupérables sans perte de données.
+Android 13 et Android 15/16 : permissions, Bluetooth, appels, casque, verrouillage, batterie et TalkBack. Effectuer la sauvegarde portable de la clé de production. Le propriétaire choisit et conserve son mot de passe de récupération.
 
-## 3. Consolider l'expérience et les sauvegardes
+## Améliorations musicales
 
-Vérifier TalkBack, grands caractères, paysage et tablettes. Prévoir export/import des playlists et sauvegarde manuelle des données. Définir la licence du code du projet et la stratégie de signature avant une diffusion de production.
+Voir [AMELIORATIONS.md](AMELIORATIONS.md) : classement disque/piste et artiste d’album, M3U8, minuterie, récupération des erreurs de lecture, réglages audio et règles de mix explicables.
 
-## 4. Ajouter le NAS personnel
+## Évolution NAS
 
-Brancher une source OpenSubsonic, par exemple avec Navidrome auto-hébergé. Ajouter le routage des sources, la pagination, une gestion explicite des disponibilités et le stockage sécurisé des identifiants. Réutiliser les écrans et le lecteur existants.
+Ajouter OpenSubsonic/Navidrome auto-hébergé, pagination et stockage sécurisé des identifiants, puis téléchargements reprenables et gestion du cache. Conserver le fonctionnement local et les écrans existants.
 
-Critère de réussite : lecture depuis le NAS avec erreurs réseau explicites ; fonctionnement local toujours possible sans compte distant.
-
-## 5. Ajouter les téléchargements hors ligne
-
-Télécharger morceaux et albums, reprendre une interruption, suivre l'espace disponible et permettre la suppression du cache. Résoudre la ressource locale téléchargée avant une URL distante quand elle existe.
-
-Toutes ces étapes restent soumises à la règle permanente **100 % gratuit** : aucun service payant indispensable, aucune publicité, aucun achat intégré et aucune collecte de données personnelles.
+Toutes les évolutions restent soumises à la règle permanente **100 % gratuit**.

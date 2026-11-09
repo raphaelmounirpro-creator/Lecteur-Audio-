@@ -15,6 +15,7 @@ import be.raph.pulse.core.model.ListeningCounter
 import be.raph.pulse.data.database.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collect
 import org.json.JSONArray
 import java.util.UUID
 
@@ -39,6 +40,7 @@ class PlaybackService : MediaSessionService() {
         val activity = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         session = MediaSession.Builder(this, player).setSessionActivity(activity).build()
         player.addListener(object : Player.Listener {
+            override fun onAudioSessionIdChanged(audioSessionId: Int) { app.audioEffects.bind(audioSessionId) }
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 tick()
                 wasPlaying = isPlaying
@@ -51,6 +53,8 @@ class PlaybackService : MediaSessionService() {
                 lastTick = SystemClock.elapsedRealtime()
             }
         })
+        app.audioEffects.bind(player.audioSessionId)
+        scope.launch { app.settings.equalizer.collect { app.audioEffects.apply(it) } }
         scope.launch {
             try { if (app.settings.restoreQueue.first()) {
                 val saved = app.database.musicDao().playback()
@@ -61,7 +65,7 @@ class PlaybackService : MediaSessionService() {
                         // Preserve the selected identity even if preceding files disappeared.
                         val selectedId = ids.optString(saved.index)
                         val index = tracks.indexOfFirst { it.trackId == selectedId }.coerceAtLeast(0)
-                        val items = tracks.map { track -> mediaItem(track.copy(contentUri = app.repository.resolvePlayback(track.trackId).uri)) }
+                        val items = tracks.map { track -> mediaItem(track.copy(contentUri = app.repository.resolveTrack(track).uri)) }
                         if (player.mediaItemCount == 0) {
                             player.setMediaItems(items, index, if (tracks[index].trackId == selectedId) saved.positionMs else 0)
                             player.repeatMode = saved.repeatMode.takeIf { it in 0..2 } ?: Player.REPEAT_MODE_OFF
@@ -121,6 +125,7 @@ class PlaybackService : MediaSessionService() {
         }
         scope.cancel()
         session?.release()
+        app.audioEffects.release()
         player.release()
         super.onDestroy()
     }

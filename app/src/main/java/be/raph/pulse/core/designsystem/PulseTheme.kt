@@ -9,10 +9,10 @@ private val PulseColors = darkColorScheme(
     primaryContainer = Color(0xFF8B5CF6), onPrimaryContainer = Color(0xFF090211),
     secondary = Color(0xFFF58FC2), onSecondary = Color(0xFF3B0B27),
     secondaryContainer = Color(0xFFEC4899), onSecondaryContainer = Color(0xFF220513),
-    background = Color(0xFF0B0B10), onBackground = Color(0xFFF8FAFC),
-    surface = Color(0xFF171720), onSurface = Color(0xFFF8FAFC),
-    surfaceVariant = Color(0xFF242431), onSurfaceVariant = Color(0xFFB4B4C0),
-    surfaceContainer = Color(0xFF171720), surfaceContainerHigh = Color(0xFF242431),
+    background = Color(0xFF111A32), onBackground = Color(0xFFF8FAFC),
+    surface = Color(0xFF241E3B), onSurface = Color(0xFFF8FAFC),
+    surfaceVariant = Color(0xFF42355E), onSurfaceVariant = Color(0xFFE0D8EC),
+    surfaceContainer = Color(0xFF211D36), surfaceContainerHigh = Color(0xFF352D50),
 )
 
 @Composable fun PulseTheme(content: @Composable () -> Unit) { MaterialTheme(colorScheme = PulseColors, content = content) }

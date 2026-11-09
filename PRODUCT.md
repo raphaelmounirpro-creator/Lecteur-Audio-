@@ -20,8 +20,12 @@ Lire et organiser la musique du téléphone, hors ligne, avec des données persi
 
 ## Brand Commitments
 
-Pulse Music. Interface en français, sombre, violette et rose, selon la palette fournie. Identité propre sans copie des marques citées.
+Pulse Music. Interface en français. La référence transmise le 9 novembre 2026 définit la nouvelle direction : fond bleu nuit/violet, surfaces translucides, lecteur circulaire et albums en vinyles numériques. Les contenus restent ceux de la bibliothèque réelle.
 
 ## Accessibility & Inclusion
 
 Commandes tactiles de 48 dp minimum, prise en charge du texte agrandi et des gestes Retour Android. Pas d'animation permanente.
+
+## Demandes complémentaires confirmées
+
+Sauvegardes locales de playlists et données utilisateur, recherche avec accents et grandes collections, profils d’égaliseur basses/médiums/aigus, mix d’humeur classés localement par l’utilisateur et collection interactive d’albums. Adaptation téléphone/paysage/tablette. Licence MIT choisie explicitement ; signature de production locale, sans cloud obligatoire ni envoi de clé.

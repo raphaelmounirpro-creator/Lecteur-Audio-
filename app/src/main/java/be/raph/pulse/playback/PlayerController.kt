@@ -53,7 +53,7 @@ class PlayerController(context: Context, private val scope: CoroutineScope, priv
         if (index < 0) return
         scope.launch {
             try {
-                val items = available.map { track -> mediaItem(track.copy(contentUri = repository.resolvePlayback(track.trackId).uri)) }
+                val items = available.map { track -> mediaItem(track.copy(contentUri = repository.resolveTrack(track).uri)) }
                 mutableState.value = mutableState.value.copy(error = null)
                 controller?.apply { setMediaItems(items, index, 0); prepare(); play() }
             } catch (cancelled: CancellationException) { throw cancelled }

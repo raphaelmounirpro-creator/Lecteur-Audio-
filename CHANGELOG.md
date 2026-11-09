@@ -1,5 +1,17 @@
 # Journal des versions
 
+## 0.2.0 — 9 novembre 2026
+
+- Refonte bleu/violet et surfaces translucides d’après la référence fournie, lecteur circulaire, navigation adaptative et collection de vinyles.
+- Recherche normalisée FTS4, scan incrémental des empreintes, diagnostic des fichiers illisibles, cache de pochettes borné et repli sur l’image intégrée.
+- Sauvegarde JSON complète ou de playlists seules ; import validé et fusion sans suppression des données existantes.
+- Égaliseur basses/médiums/aigus et profils persistants avec signalement des capacités matérielles.
+- Mix locaux Calme, Énergie, Concentration et Entraînement, classés manuellement et sauvegardés.
+- Migration Room 1→2 et tests sur 10 000 titres, restauration et fichiers corrompus.
+- Licence MIT, clé de production locale protégée par Windows, contrôle du certificat et scripts de compilation/récupération.
+
+Voir `docs/VALIDATION_0.2.md` pour les contrôles effectués et leurs limites. Le propriétaire doit sauvegarder la clé de récupération avant une diffusion durable.
+
 ## 0.1.0 — 8 novembre 2026
 
 Première version de développement de Pulse Music.

@@ -3,8 +3,12 @@ package be.raph.pulse.core.model
 data class SourceTrack(
     val externalId: String, val contentUri: String, val title: String,
     val artist: String, val album: String, val durationMs: Long,
-    val artworkUri: String?, val fingerprint: String,
+    val artworkUri: String?, val fingerprint: String, val scanStamp: String = "",
 )
+
+data class CachedTrack(val externalId: String, val contentUri: String, val fingerprint: String, val scanStamp: String)
+data class ScanIssue(val name: String, val reason: String)
+data class ScanResult(val tracks: List<SourceTrack>, val issues: List<ScanIssue> = emptyList(), val reusedFingerprints: Int = 0)
 
 data class PlaybackResource(val uri: String)
 
@@ -12,6 +16,7 @@ data class PlaybackResource(val uri: String)
 interface MusicSource {
     val sourceId: String
     suspend fun scan(): List<SourceTrack>
+    suspend fun scan(cached: List<CachedTrack>): ScanResult = ScanResult(scan())
     suspend fun resolvePlayback(externalId: String): PlaybackResource
 }
 

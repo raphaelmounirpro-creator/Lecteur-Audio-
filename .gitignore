@@ -7,5 +7,12 @@ local.properties
 .idea/
 *.jks
 *.keystore
+*.p12
+*.pfx
+*.dpapi
+keystore.properties
+.env
+.env.*
+!.env.example
 captures/
 output/

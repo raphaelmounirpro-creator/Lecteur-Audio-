@@ -19,9 +19,18 @@ import be.raph.pulse.core.designsystem.*
 import be.raph.pulse.data.database.*
 import be.raph.pulse.feature.MusicViewModel
 import be.raph.pulse.playback.PlayerState
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun PulseNavigation(model: MusicViewModel, allowed: Boolean, requestPermission: () -> Unit) {
+    PulseBackdrop { BoxWithConstraints { PulseNavigationContent(model, allowed, requestPermission, maxWidth >= 600.dp) } }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable private fun PulseNavigationContent(model: MusicViewModel, allowed: Boolean, requestPermission: () -> Unit, wide: Boolean) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route ?: "home"
@@ -31,6 +40,9 @@ import be.raph.pulse.playback.PlayerState
     val player by model.player.state.collectAsStateWithLifecycle()
     val scanning by model.scanning.collectAsStateWithLifecycle()
     val error by model.error.collectAsStateWithLifecycle()
+    val notice by model.notice.collectAsStateWithLifecycle()
+    val moods by model.moods.collectAsStateWithLifecycle()
+    var moodPicker by remember { mutableStateOf<Track?>(null) }
     var actions by remember { mutableStateOf<Track?>(null) }
     var playlistPicker by remember { mutableStateOf<Track?>(null) }
     val destinations = listOf("home" to "Accueil", "library" to "Musique", "search" to "Recherche", "playlists" to "Playlists")
@@ -38,63 +50,90 @@ import be.raph.pulse.playback.PlayerState
     LaunchedEffect(error, player.error) {
         (error ?: player.error)?.let { snackbar.showSnackbar(it); model.error.value = null; model.player.clearError() }
     }
+    LaunchedEffect(notice) { notice?.let { snackbar.showSnackbar(it); model.notice.value = null } }
     fun navigate(target: String) { nav.navigate(target) { launchSingleTop = true; popUpTo("home") { saveState = true }; restoreState = true } }
 
     Scaffold(
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         snackbarHost = { SnackbarHost(snackbar) },
-        topBar = { TopAppBar(title = { Text(when (route) { "player" -> "En écoute"; "statistics" -> "Vos écoutes"; "settings" -> "Paramètres"; else -> "Pulse Music" }) },
-            navigationIcon = { if (route in listOf("player", "statistics", "settings")) IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.Default.ArrowBack, "Retour") } },
+        topBar = { TopAppBar(colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent), title = { Text(when (route) { "player" -> "En écoute"; "statistics" -> "Vos écoutes"; "settings" -> "Paramètres"; "equalizer" -> "Égaliseur"; else -> "Pulse Music" }, modifier = Modifier.semantics { heading() }) },
+            navigationIcon = { if (route in listOf("player", "statistics", "settings", "equalizer")) IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.Default.ArrowBack, "Retour") } },
             actions = { if (route !in listOf("player", "settings")) IconButton(onClick = { nav.navigate("settings") }) { Icon(Icons.Default.Settings, "Paramètres") } }) },
         bottomBar = {
             if (route != "player") Column {
                 if (player.trackId != null) MiniPlayer(player, model.player) { nav.navigate("player") }
-                NavigationBar {
+                if (!wide) NavigationBar(containerColor = Color(0xFF211D36)) {
                     destinations.forEachIndexed { index, (target, label) ->
                         NavigationBarItem(selected = route == target, onClick = { navigate(target) }, icon = {
                             Icon(when (index) { 0 -> Icons.Default.Home; 1 -> Icons.Default.List; 2 -> Icons.Default.Search; else -> Icons.Default.Favorite }, label)
-                        }, label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) })
+                        }, label = { Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis) })
                     }
                 }
             }
         },
     ) { padding ->
-        NavHost(nav, startDestination = "home", modifier = Modifier.padding(padding)) {
+        Row(Modifier.padding(padding)) {
+        if (wide && route != "player") NavigationRail(containerColor = Color.Transparent) {
+            destinations.forEachIndexed { index, (target, label) -> NavigationRailItem(selected = route == target, onClick = { navigate(target) }, icon = { Icon(when(index) { 0 -> Icons.Default.Home; 1 -> Icons.Default.List; 2 -> Icons.Default.Search; else -> Icons.Default.Favorite }, null) }, label = { Text(label) }) }
+        }
+        NavHost(nav, startDestination = "home", modifier = Modifier.weight(1f)) {
             composable("home") {
                 val stats by model.statistics.collectAsStateWithLifecycle()
-                val recent = stats.sortedByDescending { it.lastPlayed }.mapNotNull { stat -> tracks.find { it.trackId == stat.trackId } }.take(12)
-                MusicList(if (recent.isEmpty()) tracks.take(20) else recent, favorites, player, allowed, scanning,
-                    { model.player.play(if (recent.isEmpty()) tracks else recent, it.trackId) }, model::favorite, { actions = it },
+                val byId = remember(tracks) { tracks.associateBy { it.trackId } }
+                val recent = stats.sortedByDescending { it.lastPlayed }.mapNotNull { byId[it.trackId] }.take(12)
+                var mood by rememberSaveable { mutableStateOf<String?>(null) }
+                val mixIds = remember(moods, mood) { moods.filter { it.mood == mood }.map { it.trackId }.toSet() }
+                val shown = if (mood == null) (if (recent.isEmpty()) tracks.take(20) else recent) else tracks.filter { it.trackId in mixIds }
+                MusicList(shown, favorites, player, allowed, scanning,
+                    { model.player.play(if (mood != null) shown else if (recent.isEmpty()) tracks else recent, it.trackId) }, model::favorite, { actions = it },
                     header = {
-                        Text("Votre musique,\nà votre rythme.", style = MaterialTheme.typography.headlineLarge)
-                        Text("Sur ce téléphone · ${tracks.count { it.available }} titres", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        PermissionPanel(allowed, scanning, requestPermission, model::refresh)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Votre musique.\nVotre univers.", style = MaterialTheme.typography.headlineLarge)
+                        val count = tracks.count { it.available }
+                        Text("Sur ce téléphone · $count ${if(count==1) "titre" else "titres"}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        PermissionPanel(allowed, scanning, requestPermission, { model.refresh() })
+                        tracks.firstOrNull { it.available }?.let { next -> FeaturedTrack(next, allowed && player.connected) { model.player.play(tracks, next.trackId) } }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = { nav.navigate("statistics") }) { Text("Vos écoutes") }
                             OutlinedButton(onClick = { navigate("library") }) { Text("Bibliothèque") }
                         }
-                        Text(if (recent.isEmpty()) "À découvrir chez vous" else "Dernières écoutes", style = MaterialTheme.typography.titleLarge)
+                        val albums = remember(tracks) { tracks.filter { it.available }.groupBy { "${it.sourceId}:${it.artworkUri ?: it.artist}:${it.album}" }.values.toList() }
+                        if (albums.isNotEmpty()) {
+                            Text("Votre collection", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) { items(albums.take(12)) { album -> AlbumRecord(album.first(), album.size, { model.openAlbum.value = "${album.first().sourceId}:${album.first().artworkUri ?: album.first().artist}:${album.first().album}"; navigate("library") }) } }
+                        }
+                        Text("Mix selon l’humeur", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Calme", "Énergie", "Concentration", "Entraînement").forEach { value -> FilterChip(mood == value, onClick = { mood = if(mood == value) null else value }, label = { Text(value) }) } }
+                        if (mood != null && shown.isEmpty()) Text("Classez vos titres depuis leur menu d’actions pour composer ce mix.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(mood ?: if (recent.isEmpty()) "À écouter" else "Dernières écoutes", style = MaterialTheme.typography.titleLarge)
                     })
             }
             composable("library") {
                 var filter by rememberSaveable { mutableStateOf("Titres") }
                 var group by rememberSaveable { mutableStateOf<String?>(null) }
+                val requestedAlbum by model.openAlbum.collectAsStateWithLifecycle()
+                LaunchedEffect(requestedAlbum) { requestedAlbum?.let { filter = "Albums"; group = it; model.openAlbum.value = null } }
                 fun groupKey(track: Track) = if (filter == "Albums") "${track.sourceId}:${track.artworkUri ?: track.artist}:${track.album}" else track.artist
                 val filtered = tracks.filter { (filter != "Favoris" || it.trackId in favorites) && (group == null || groupKey(it) == group) }
                 val grouped = (filter == "Albums" || filter == "Artistes") && group == null
-                if (grouped) {
+                if (grouped && filter == "Albums") AlbumCollection(tracks, { group = it }) {
+                    LibraryFilters(filter, { filter = it; group = null })
+                    PermissionPanel(allowed, scanning, requestPermission, { model.refresh() })
+                } else if (grouped) {
                     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         item { LibraryFilters(filter, { filter = it; group = null }) }
-                        item { PermissionPanel(allowed, scanning, requestPermission, model::refresh) }
+                        item { PermissionPanel(allowed, scanning, requestPermission, { model.refresh() }) }
                         if (tracks.isEmpty()) item { EmptyState("Votre bibliothèque vous attend", "Ajoutez des fichiers musicaux au téléphone, puis actualisez.") }
                         items(tracks.groupBy(::groupKey).entries.sortedBy { if (filter == "Albums") it.value.first().album else it.key }, key = { it.key }) { (key, values) ->
-                            ListItem(headlineContent = { Text(if (filter == "Albums") values.first().album else key) }, supportingContent = { Text("${values.size} titres") }, leadingContent = { Artwork(values.first().artworkUri, Modifier.size(56.dp)) }, modifier = Modifier.clickable { group = key })
+                            if (filter == "Albums") AlbumRecord(values.first(), values.size, { group = key }, Modifier.fillMaxWidth())
+                            else ListItem(headlineContent = { Text(key) }, colors = ListItemDefaults.colors(containerColor = Color.Transparent), supportingContent = { Text("${values.size} titres") }, leadingContent = { Artwork(values.first().artworkUri, Modifier.size(56.dp), values.first().contentUri) }, modifier = Modifier.clickable { group = key })
                         }
                     }
                 } else MusicList(filtered, favorites, player, allowed, scanning, { model.player.play(filtered, it.trackId) }, model::favorite, { actions = it }, header = {
                     Text(if (group == null) "Bibliothèque" else if (filter == "Albums") filtered.firstOrNull()?.album ?: "Album" else group.orEmpty(), style = MaterialTheme.typography.headlineMedium)
                     LibraryFilters(filter, { filter = it; group = null })
                     if (group != null) TextButton(onClick = { group = null }) { Text("Tous les ${filter.lowercase()}") }
-                    PermissionPanel(allowed, scanning, requestPermission, model::refresh)
+                    PermissionPanel(allowed, scanning, requestPermission, { model.refresh() })
                 })
             }
             composable("search") {
@@ -103,24 +142,16 @@ import be.raph.pulse.playback.PlayerState
                 MusicList(results, favorites, player, allowed, scanning, { model.player.play(results, it.trackId) }, model::favorite, { actions = it }, header = {
                     Text("Retrouvez un morceau", style = MaterialTheme.typography.headlineMedium)
                     OutlinedTextField(query, { model.query.value = it }, Modifier.fillMaxWidth(), label = { Text("Titre, artiste ou album") }, leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true)
-                    if (!allowed) PermissionPanel(false, scanning, requestPermission, model::refresh)
+                    if (!allowed) PermissionPanel(false, scanning, requestPermission, { model.refresh() })
+                    if (results.size == 500) Text("500 résultats affichés. Précisez votre recherche.")
                 }, emptyTitle = if (query.isBlank()) "Toute votre musique" else "Aucun résultat", emptyDetail = "La recherche porte sur les titres, artistes et albums présents dans votre bibliothèque.")
             }
             composable("playlists") { PlaylistsScreen(model, playlists, favorites, player, allowed, { actions = it }) }
             composable("player") { PlayerScreen(model, player, tracks, allowed) }
             composable("statistics") { StatisticsScreen(model, tracks) }
-            composable("settings") {
-                val restore by model.restoreQueue.collectAsStateWithLifecycle()
-                LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    item { Text("Votre musique reste ici", style = MaterialTheme.typography.headlineMedium) }
-                    item { Text("Pulse Music fonctionne hors ligne, sans compte, publicité ni collecte de données. Aucun accès réseau n’est demandé.", style = MaterialTheme.typography.bodyLarge) }
-                    item { ListItem(headlineContent = { Text("Retrouver la file au démarrage") }, supportingContent = { Text("La lecture reprend uniquement sur votre demande.") }, trailingContent = { Switch(restore, model::setRestore) }) }
-                    item { PermissionPanel(allowed, scanning, requestPermission, model::refresh) }
-                    item { Text("Bibliothèque locale", style = MaterialTheme.typography.titleLarge); Text("Les fichiers absents restent référencés dans vos favoris et playlists. Une nouvelle analyse permet de retrouver un fichier identique déplacé.") }
-                    item { Text("NAS personnel", style = MaterialTheme.typography.titleLarge); Text("Prévu pour une version ultérieure via OpenSubsonic. Aucun serveur n’est requis pour cette version.") }
-                    item { Text("Pulse Music · 0.1.0", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                }
-            }
+            composable("equalizer") { EqualizerScreen(model) }
+            composable("settings") { SettingsScreen(model, allowed, requestPermission) { nav.navigate("equalizer") } }
+        }
         }
     }
     actions?.let { track -> ModalBottomSheet(onDismissRequest = { actions = null }) {
@@ -128,6 +159,7 @@ import be.raph.pulse.playback.PlayerState
             Text(track.title, style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = { model.player.add(track); actions = null }, enabled = allowed && track.available && player.connected) { Text("Ajouter à la file d’attente") }
             TextButton(onClick = { playlistPicker = track; actions = null }) { Text("Ajouter à une playlist") }
+            TextButton(onClick = { moodPicker = track; actions = null }) { Text("Classer dans un mix d’humeur") }
         }
     } }
     playlistPicker?.let { track -> AlertDialog(onDismissRequest = { playlistPicker = null }, title = { Text("Choisir une playlist") }, text = {
@@ -135,6 +167,9 @@ import be.raph.pulse.playback.PlayerState
             items(playlists) { playlist -> TextButton(onClick = { model.add(playlist.playlistId, track.trackId); playlistPicker = null }) { Text(playlist.name) } }
         }
     }, confirmButton = { TextButton(onClick = { playlistPicker = null }) { Text("Fermer") } }) }
+    moodPicker?.let { track -> AlertDialog(onDismissRequest = { moodPicker = null }, title = { Text("Humeurs de ce titre") }, text = {
+        Column { Text(track.title); listOf("Calme", "Énergie", "Concentration", "Entraînement").forEach { mood -> FilterChip(moods.any { it.trackId == track.trackId && it.mood == mood }, onClick = { model.mood(track.trackId, mood) }, label = { Text(mood) }) } }
+    }, confirmButton = { TextButton(onClick = { moodPicker = null }) { Text("Fermer") } }) }
 }
 
 @Composable private fun PermissionPanel(allowed: Boolean, scanning: Boolean, request: () -> Unit, refresh: () -> Unit) {
@@ -205,46 +240,9 @@ import be.raph.pulse.playback.PlayerState
     if (delete && playlist != null) AlertDialog(onDismissRequest = { delete = false }, title = { Text("Supprimer cette playlist ?") }, text = { Text("Les fichiers musicaux restent sur le téléphone.") }, confirmButton = { TextButton(onClick = { model.deletePlaylist(playlist.playlistId); delete = false }) { Text("Supprimer") } }, dismissButton = { TextButton(onClick = { delete = false }) { Text("Annuler") } })
 }
 
-@Composable private fun PlayerScreen(model: MusicViewModel, state: PlayerState, tracks: List<Track>, allowed: Boolean) {
-    val track = tracks.find { it.trackId == state.trackId }
-    var dragging by remember { mutableStateOf<Float?>(null) }
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        if (state.trackId == null) item { EmptyState("Choisissez votre prochain morceau", "Lancez la lecture depuis la bibliothèque.") }
-        else {
-            item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Artwork(track?.artworkUri, Modifier.widthIn(max = 340.dp).fillMaxWidth().aspectRatio(1f)) } }
-            item { Text(state.title, style = MaterialTheme.typography.headlineMedium); Text(state.artist, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            item {
-                Slider(value = dragging ?: state.positionMs.toFloat().coerceIn(0f, state.durationMs.toFloat().coerceAtLeast(1f)), onValueChange = { dragging = it }, onValueChangeFinished = { dragging?.let { model.player.seek(it.toLong()) }; dragging = null }, valueRange = 0f..state.durationMs.toFloat().coerceAtLeast(1f), enabled = allowed && state.durationMs > 0)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(duration(state.positionMs)); Text(duration(state.durationMs)) }
-            }
-            item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = model.player::previous, enabled = allowed && state.connected) { Text("Précédent") }
-                    FilledIconButton(onClick = model.player::toggle, modifier = Modifier.size(64.dp), enabled = allowed && state.connected) { Icon(if (state.playing) PauseIcon else Icons.Default.PlayArrow, if (state.playing) "Pause" else "Lire", Modifier.size(36.dp)) }
-                    TextButton(onClick = model.player::next, enabled = allowed && state.connected) { Text("Suivant") }
-                }
-                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(state.shuffle, onClick = model.player::shuffle, label = { Text("Aléatoire") })
-                    FilterChip(state.repeat != 0, onClick = model.player::repeat, label = { Text(when (state.repeat) { 1 -> "Répéter le titre"; 2 -> "Répéter la file"; else -> "Sans répétition" }) })
-                }
-            }
-            item { Text("File d’attente · ${state.queue.size}", style = MaterialTheme.typography.titleLarge) }
-            items(state.queue.withIndex().toList(), key = { it.index }) { (index, item) ->
-                Column {
-                    Text(item.second, color = if (index == state.index) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        IconButton(onClick = { model.player.move(index, -1) }, enabled = index > 0) { Icon(Icons.Default.KeyboardArrowUp, "Monter dans la file") }
-                        IconButton(onClick = { model.player.move(index, 1) }, enabled = index < state.queue.lastIndex) { Icon(Icons.Default.KeyboardArrowDown, "Descendre dans la file") }
-                        IconButton(onClick = { model.player.remove(index) }) { Icon(Icons.Default.Close, "Retirer de la file") }
-                    }
-                }
-            }
-        }
-    }
-}
-
 @Composable private fun StatisticsScreen(model: MusicViewModel, tracks: List<Track>) {
     val stats by model.statistics.collectAsStateWithLifecycle()
+    val byId = remember(tracks) { tracks.associateBy { it.trackId } }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { Text("Votre histoire en musique", style = MaterialTheme.typography.headlineMedium) }
         item { Text("${stats.sumOf { it.plays }} écoutes · ${duration(stats.sumOf { it.listenedMs })} écoutées", style = MaterialTheme.typography.titleLarge) }
@@ -252,11 +250,11 @@ import be.raph.pulse.playback.PlayerState
         if (stats.isEmpty()) item { EmptyState("L’histoire commence à la première écoute", "Votre historique reste enregistré uniquement sur ce téléphone.") }
         item { Text("Titres les plus écoutés", style = MaterialTheme.typography.titleLarge) }
         items(stats, key = { it.trackId }) { stat ->
-            val track = tracks.find { it.trackId == stat.trackId }
+            val track = byId[stat.trackId]
             ListItem(headlineContent = { Text(track?.title ?: "Morceau indisponible") }, supportingContent = { Text("${stat.plays} écoutes · ${duration(stat.listenedMs)} · ${java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(stat.lastPlayed))}") })
         }
         item { Text("Artistes les plus écoutés", style = MaterialTheme.typography.titleLarge) }
-        val artists = stats.groupBy { stat -> tracks.find { it.trackId == stat.trackId }?.artist ?: "Artiste inconnu" }.entries.sortedByDescending { it.value.sumOf { value -> value.plays } }
+        val artists = stats.groupBy { stat -> byId[stat.trackId]?.artist ?: "Artiste inconnu" }.entries.sortedByDescending { it.value.sumOf { value -> value.plays } }
         items(artists) { (name, values) -> ListItem(headlineContent = { Text(name) }, supportingContent = { Text("${values.sumOf { it.plays }} écoutes · ${duration(values.sumOf { it.listenedMs })}") }) }
     }
 }

@@ -11,8 +11,8 @@ android {
         applicationId = "be.raph.pulse"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }
@@ -20,8 +20,26 @@ android {
         val localKey = rootProject.file(".tools/pulse-debug.keystore")
         if (localKey.exists()) storeFile = localKey
     }
+    val releaseStore = System.getenv("PULSE_RELEASE_KEYSTORE")
+    if (!releaseStore.isNullOrBlank()) signingConfigs.create("production") {
+        storeFile = file(releaseStore)
+        storePassword = System.getenv("PULSE_RELEASE_STORE_PASSWORD")
+        keyAlias = System.getenv("PULSE_RELEASE_KEY_ALIAS") ?: "pulse-release"
+        keyPassword = System.getenv("PULSE_RELEASE_KEY_PASSWORD") ?: storePassword
+    }
+    buildTypes.getByName("release") {
+        isMinifyEnabled = true
+        isShrinkResources = true
+        proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        signingConfig = signingConfigs.findByName("production")
+    }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     sourceSets["androidTest"].assets.srcDir("schemas")
+}
+if (gradle.startParameter.taskNames.any { it.contains("assembleRelease", true) || it.contains("bundleRelease", true) }) {
+    require(!System.getenv("PULSE_RELEASE_KEYSTORE").isNullOrBlank() && !System.getenv("PULSE_RELEASE_STORE_PASSWORD").isNullOrBlank()) {
+        "Signature de production absente : utiliser scripts/build-release.ps1 ou les variables PULSE_RELEASE_* décrites dans docs/PRODUCTION.md."
+    }
 }
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 tasks.register("dependencyInventory") {

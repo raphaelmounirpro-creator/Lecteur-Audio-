@@ -8,7 +8,7 @@ else { (Get-Command adb -ErrorAction Stop).Source }
 $deviceArguments = @()
 if ($Serial) { $deviceArguments = @('-s', $Serial) }
 & $adb @deviceArguments install -r 'app/build/outputs/apk/debug/app-debug.apk'
-if ($LASTEXITCODE -ne 0) { throw 'Installation de l’application impossible.' }
+if ($LASTEXITCODE -ne 0) { throw "Installation de l'application impossible." }
 & $adb @deviceArguments install -r 'app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk'
 if ($LASTEXITCODE -ne 0) { throw 'Installation des tests impossible.' }
 $result = & $adb @deviceArguments shell am instrument -w -r be.raph.pulse.test/androidx.test.runner.AndroidJUnitRunner 2>&1

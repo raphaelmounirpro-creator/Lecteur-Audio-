@@ -9,10 +9,28 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 
 @RunWith(AndroidJUnit4::class)
 class NavigationTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    @Test fun equalizerProfilesCanBeSavedAppliedAndRemoved() {
+        val profileName = "Profil QA ${System.nanoTime()}"
+        compose.onNodeWithContentDescription("Paramètres").performClick()
+        compose.onNodeWithText("Égaliseur et profils audio").performClick()
+        compose.onNodeWithContentDescription("Basses").assertExists()
+        compose.onNodeWithContentDescription("Médiums").assertExists()
+        compose.onNodeWithContentDescription("Aigus").assertExists()
+        compose.onNodeWithText("Sauvegarder ce profil").performScrollTo().performClick()
+        compose.onNodeWithText("Nom").performTextInput(profileName)
+        compose.onNodeWithText("Enregistrer").performClick()
+        compose.waitUntil(5000) { runBlocking { (compose.activity.application as PulseApplication).settings.equalizer.first().profiles.any { it.name == profileName } } }
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(profileName))
+        compose.onNodeWithText(profileName).performClick()
+        compose.onNodeWithContentDescription("Supprimer le profil $profileName").performClick()
+        compose.waitUntil(5000) { runBlocking { (compose.activity.application as PulseApplication).settings.equalizer.first().profiles.none { it.name == profileName } } }
+    }
 
     @Test fun searchPlaylistsSettingsAndBackRemainUsable() {
         compose.onNodeWithText("Recherche").performClick()
