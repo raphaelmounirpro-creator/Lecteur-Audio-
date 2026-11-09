@@ -1,8 +1,12 @@
 # Pulse Music
 
-## [Télécharger la préversion publiée 0.1.0](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.1.0/Pulse-Music-0.1.0-debug.apk)
+## [Télécharger l’APK Android 0.2.0 — mise à jour debug](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.2.0/Pulse-Music-0.2.0-debug.apk)
 
-**Développement actuel : 0.2.0.** Le lien ci-dessus correspond à la préversion déjà publiée. Les nouveaux APK locaux 0.2.0 sont décrits dans le rapport de validation ; leur publication est une opération distincte. Le dépôt est privé : un compte GitHub autorisé est nécessaire pour télécharger les fichiers de la release.
+**Android 8.0 minimum · Préversion de test · environ 15 Mo.** Cet APK conserve la signature debug de la version 0.1.0 pour permettre sa mise à jour. Le dépôt reste privé : connectez-vous à un compte GitHub autorisé pour télécharger les fichiers.
+
+[Notes et fichiers de la version 0.2.0](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/tag/v0.2.0) · [Empreintes SHA-256](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.2.0/SHA256SUMS-0.2.0.txt)
+
+Une candidate signée avec la clé de production figure aussi dans les fichiers de la préversion. Sa signature est différente : lire [la procédure de changement de variante](docs/PRODUCTION.md) et sauvegarder vos données avant toute désinstallation.
 
 Pulse Music lit et organise les fichiers musicaux du téléphone, entièrement hors ligne. Aucun compte, abonnement, achat intégré, publicité, collecte ou service externe obligatoire. L’application ne fournit pas de catalogue musical et ne demande aucune permission Internet.
 

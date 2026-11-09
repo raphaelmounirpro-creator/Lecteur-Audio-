@@ -1,6 +1,6 @@
 # Validation Pulse Music 0.2.0 — 9 novembre 2026
 
-Version locale de développement et candidate signée pour la production. Les nouvelles sources et APK n’ont pas été publiés sur GitHub pendant ce chantier. La préversion 0.1.0 existante reste distincte.
+Rapport de validation locale de la version de développement et de la candidate signée pour la production. La distribution GitHub correspondante est décrite dans les [notes de préversion 0.2.0](releases/v0.2.0.md). La version 0.1.0 reste distincte.
 
 ## Contrôles exécutés
 
