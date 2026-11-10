@@ -1,14 +1,30 @@
 package be.raph.pulse.core.model
 
+const val UNKNOWN_TITLE = "Titre inconnu"
+const val UNKNOWN_ARTIST = "Artiste inconnu"
+const val UNKNOWN_ALBUM = "Album inconnu"
+
 data class SourceTrack(
-    val externalId: String, val contentUri: String, val title: String,
-    val artist: String, val album: String, val durationMs: Long,
-    val artworkUri: String?, val fingerprint: String, val scanStamp: String = "",
+    val externalId: String,
+    val contentUri: String,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val durationMs: Long,
+    val artworkUri: String?,
+    val fingerprint: String,
+    val scanStamp: String = "",
+    val trackNumber: Int = 0,
+    val discNumber: Int = 0,
+    val albumArtist: String = "",
+    val year: Int = 0,
+    val dateAddedSeconds: Long = 0,
 )
 
 data class CachedTrack(val externalId: String, val contentUri: String, val fingerprint: String, val scanStamp: String)
 data class ScanIssue(val name: String, val reason: String)
 data class ScanResult(val tracks: List<SourceTrack>, val issues: List<ScanIssue> = emptyList(), val reusedFingerprints: Int = 0)
+data class ScanProgress(val done: Int, val total: Int)
 
 data class PlaybackResource(val uri: String)
 
@@ -16,7 +32,10 @@ data class PlaybackResource(val uri: String)
 interface MusicSource {
     val sourceId: String
     suspend fun scan(): List<SourceTrack>
-    suspend fun scan(cached: List<CachedTrack>): ScanResult = ScanResult(scan())
+    suspend fun scan(cached: List<CachedTrack>, progress: (ScanProgress) -> Unit = {}): ScanResult = ScanResult(scan())
+
+    /** Opaque value that changes whenever the source content may have changed, or null when the source cannot tell. */
+    suspend fun changeToken(): String? = null
     suspend fun resolvePlayback(externalId: String): PlaybackResource
 }
 
@@ -35,5 +54,7 @@ class ListeningCounter(private val durationMs: Long) {
     var listenedMs = 0L
         private set
     val counted: Boolean get() = listenedMs >= if (durationMs > 0) minOf(30_000L, (durationMs / 2).coerceAtLeast(1L)) else 30_000L
-    fun add(elapsedMs: Long) { listenedMs += elapsedMs.coerceAtLeast(0L) }
+    fun add(elapsedMs: Long) {
+        listenedMs += elapsedMs.coerceAtLeast(0L)
+    }
 }

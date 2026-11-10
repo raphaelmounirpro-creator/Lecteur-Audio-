@@ -20,3 +20,18 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         }
     }
 }
+
+/** Adds album ordering metadata. Existing rows keep their identity; the next scan fills the values. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        listOf(
+            "trackNumber INTEGER NOT NULL DEFAULT 0",
+            "discNumber INTEGER NOT NULL DEFAULT 0",
+            "albumArtist TEXT NOT NULL DEFAULT ''",
+            "year INTEGER NOT NULL DEFAULT 0",
+            "dateAdded INTEGER NOT NULL DEFAULT 0",
+        ).forEach { column -> db.execSQL("ALTER TABLE Track ADD COLUMN $column") }
+    }
+}
+
+val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)

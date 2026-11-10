@@ -12,6 +12,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import be.raph.pulse.data.source.LocalMusicSource
 import be.raph.pulse.playback.PlaybackService
+import be.raph.pulse.playback.SleepTimerState
+import be.raph.pulse.core.model.EqualizerBands
+import be.raph.pulse.core.model.EqualizerSettings
 import be.raph.pulse.playback.mediaItem
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
@@ -42,6 +45,7 @@ class PlaybackTest {
         }
         val uri = context.contentResolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)!!
         var controller: MediaController? = null
+        val originalEqualizer = (context.applicationContext as PulseApplication).settings.exportEqualizer()
         try {
             val rate = 8000
             val samples = rate * 90
@@ -82,6 +86,15 @@ class PlaybackTest {
                 fail("Playback condition timed out")
             }
             awaitCondition { player.isPlaying && player.currentPosition > 200 }
+            // The equalizer must really be applied to the playing session, band by band.
+            val requested = EqualizerSettings(enabled = true, bass = 6, mid = -3, treble = 4)
+            app.settings.updateEqualizer { requested.copy(profiles = it.profiles) }
+            awaitCondition {
+                app.audioEffects.capability.value.let { capability ->
+                    capability.active && capability.bands.isNotEmpty() &&
+                        capability.bands.all { band -> kotlin.math.abs(band.levelMillibels - EqualizerBands.gain(band.centerHz, requested) * 100) <= 100 }
+                }
+            }
             instrumentation.runOnMainSync {
                 player.shuffleModeEnabled = true
                 player.repeatMode = Player.REPEAT_MODE_ALL
@@ -98,7 +111,10 @@ class PlaybackTest {
             Thread.sleep(1800)
             instrumentation.runOnMainSync { assertTrue(player.isPlaying); assertTrue(player.currentPosition > before) }
             instrumentation.uiAutomation.executeShellCommand("input keyevent 224").close()
-            instrumentation.runOnMainSync { player.pause() }
+            // The sleep timer is enforced by the service, without any screen.
+            app.sleepTimer.startIn(1_500)
+            awaitCondition { !player.isPlaying }
+            assertEquals(SleepTimerState.Off, app.sleepTimer.state.value)
             Thread.sleep(1300)
             val saved = app.database.musicDao().playback()!!
             assertTrue(saved.queueJson.contains(track.trackId))
@@ -108,6 +124,7 @@ class PlaybackTest {
             assertTrue(stat.listenedMs > 0)
             assertEquals(0L, stat.plays)
         } finally {
+            (context.applicationContext as PulseApplication).settings.importEqualizer(originalEqualizer)
             controller?.let { player -> instrumentation.runOnMainSync { player.stop(); player.clearMediaItems(); player.release() } }
             context.contentResolver.delete(uri, null, null)
         }

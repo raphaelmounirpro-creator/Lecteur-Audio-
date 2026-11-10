@@ -1,6 +1,7 @@
 package be.raph.pulse.data.backup
 
 import androidx.room.withTransaction
+import be.raph.pulse.core.model.Mood
 import be.raph.pulse.core.model.SearchText
 import be.raph.pulse.data.SettingsStore
 import be.raph.pulse.data.database.*
@@ -18,15 +19,17 @@ class BackupManager(private val db: MusicDatabase, private val settings: Setting
             val dao = db.musicDao()
             val entries = dao.allEntries()
             val ids = entries.map { it.trackId }.toSet()
+            val allTracks = dao.allTracks()
+            val known = allTracks.mapTo(HashSet()) { it.trackId }
             JSONObject().put("format", "PulseMusic").put("version", 1).put("playlistsOnly", playlistsOnly)
-                .put("tracks", JSONArray().apply { dao.allTracks().filter { !playlistsOnly || it.trackId in ids }.forEach { track ->
+                .put("tracks", JSONArray().apply { allTracks.filter { !playlistsOnly || it.trackId in ids }.forEach { track ->
                     put(JSONObject().put("id", track.trackId).put("source", track.sourceId).put("external", track.externalId)
                         .put("title", track.title).put("artist", track.artist).put("album", track.album).put("duration", track.durationMs).put("fingerprint", track.fingerprint))
                 } })
                 .put("playlists", JSONArray().apply { dao.allPlaylists().forEach { put(JSONObject().put("id", it.playlistId).put("name", it.name)) } })
                 .put("entries", JSONArray().apply { entries.forEach { put(JSONObject().put("playlist", it.playlistId).put("track", it.trackId).put("position", it.position)) } })
                 .put("favorites", JSONArray(if (playlistsOnly) emptyList<String>() else dao.allFavorites().map { it.trackId }))
-                .put("events", JSONArray().apply { if (!playlistsOnly) dao.allEvents().forEach { put(JSONObject().put("id", it.eventId).put("track", it.trackId).put("at", it.startedAt).put("ms", it.listenedMs).put("counted", it.counted)) } })
+                .put("events", JSONArray().apply { if (!playlistsOnly) dao.allEvents().filter { it.trackId in known }.forEach { put(JSONObject().put("id", it.eventId).put("track", it.trackId).put("at", it.startedAt).put("ms", it.listenedMs).put("counted", it.counted)) } })
                 .put("moods", JSONArray().apply { if (!playlistsOnly) dao.allMoods().forEach { put(JSONObject().put("track", it.trackId).put("mood", it.mood)) } })
         }
         if (!playlistsOnly) root.put("restoreQueue", settings.restoreQueue.first()).put("equalizer", settings.exportEqualizer())
@@ -71,7 +74,7 @@ class BackupManager(private val db: MusicDatabase, private val settings: Setting
             require(array.length() <= 400_000)
             (0 until array.length()).map { array.getJSONObject(it).let { row -> MoodTag(row.text("track", 160), row.text("mood", 100)) } }
         }
-        require(moods.all { it.trackId in trackIds && it.mood in listOf("Calme", "Énergie", "Concentration", "Entraînement") })
+        require(moods.all { it.trackId in trackIds && Mood.fromLabel(it.mood) != null })
         // Validate settings before touching the database, so malformed imports are rejected atomically.
         val equalizer = root.optString("equalizer", "")
         val restorePreference = if (root.has("restoreQueue")) root.getBoolean("restoreQueue") else null

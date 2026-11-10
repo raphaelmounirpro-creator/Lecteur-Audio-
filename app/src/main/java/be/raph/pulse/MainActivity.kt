@@ -1,16 +1,20 @@
 package be.raph.pulse
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.SystemBarStyle
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -18,35 +22,50 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import be.raph.pulse.core.designsystem.PulseTheme
 import be.raph.pulse.feature.MusicViewModel
+import be.raph.pulse.feature.common.LibraryAccess
+import be.raph.pulse.feature.settings.SettingsViewModel
 import be.raph.pulse.navigation.PulseNavigation
 
 class MainActivity : ComponentActivity() {
+    private val permission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         setContent {
             PulseTheme {
                 val model: MusicViewModel = viewModel()
-                val permission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
-                var allowed by remember { mutableStateOf(ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) }
-                val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-                    allowed = granted
-                    if (granted) model.refresh()
+                val settings: SettingsViewModel = viewModel()
+                var allowed by remember { mutableStateOf(granted()) }
+                // Once Android stops showing the request, only the app settings can grant access.
+                var deniedPermanently by rememberSaveable { mutableStateOf(false) }
+                val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { result ->
+                    allowed = result
+                    deniedPermanently = !result && !shouldShowRequestPermissionRationale(permission)
+                    if (result) model.refresh()
                 }
                 val owner = LocalLifecycleOwner.current
                 DisposableEffect(owner) {
                     val observer = LifecycleEventObserver { _, event ->
                         if (event == Lifecycle.Event.ON_RESUME) {
-                            val granted = ContextCompat.checkSelfPermission(this@MainActivity, permission) == PackageManager.PERMISSION_GRANTED
-                            allowed = granted
-                            if (granted) model.refresh()
+                            val wasAllowed = allowed
+                            allowed = granted()
+                            if (allowed) deniedPermanently = false
+                            // A new grant forces a scan; otherwise only scan when Android reports a media change.
+                            if (allowed && !wasAllowed) model.refresh() else if (allowed) model.refreshIfChanged()
                         }
                     }
                     owner.lifecycle.addObserver(observer)
                     onDispose { owner.lifecycle.removeObserver(observer) }
                 }
-                PulseNavigation(model, allowed) { launcher.launch(permission) }
+                PulseNavigation(model, settings, LibraryAccess(allowed, deniedPermanently, { launcher.launch(permission) }, ::openAppSettings))
             }
         }
+    }
+
+    private fun granted() = ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+
+    private fun openAppSettings() {
+        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
     }
 }

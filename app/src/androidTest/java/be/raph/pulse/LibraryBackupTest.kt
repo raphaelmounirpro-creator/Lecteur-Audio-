@@ -45,6 +45,39 @@ class LibraryBackupTest {
         }
         context.deleteDatabase(name)
     }
+    @Test fun migrationToVersionThreeKeepsUserDataAndAddsOrderingColumns() {
+        val name="migration-pulse-3.db"
+        migration.createDatabase(name,2).apply {
+            execSQL("INSERT INTO Track VALUES('stable','test','1','content://test/1','École','Cœur','Été',60000,NULL,'hash',1,'stamp')")
+            execSQL("INSERT INTO Favorite VALUES('stable')")
+            execSQL("INSERT INTO MoodTag VALUES('stable','Calme')")
+            close()
+        }
+        migration.runMigrationsAndValidate(name,3,true,MIGRATION_2_3).apply {
+            query("SELECT trackNumber, discNumber, albumArtist, year, dateAdded, scanStamp FROM Track WHERE trackId='stable'").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(0,it.getInt(0)); assertEquals(0,it.getInt(1)); assertEquals("",it.getString(2)); assertEquals(0,it.getInt(3)); assertEquals(0L,it.getLong(4)); assertEquals("stamp",it.getString(5))
+            }
+            query("SELECT COUNT(*) FROM Favorite").use { assertTrue(it.moveToFirst()); assertEquals(1,it.getInt(0)) }
+            query("SELECT COUNT(*) FROM MoodTag").use { assertTrue(it.moveToFirst()); assertEquals(1,it.getInt(0)) }
+            close()
+        }
+        context.deleteDatabase(name)
+    }
+    @Test fun fullMigrationChainOpensWithRoom() = runBlocking {
+        val name="migration-pulse-chain.db"
+        migration.createDatabase(name,1).apply {
+            execSQL("INSERT INTO Track VALUES('stable','test','1','content://test/1','École','Cœur','Été',60000,NULL,'hash',1)")
+            execSQL("INSERT INTO Playlist VALUES('p','À garder')")
+            execSQL("INSERT INTO PlaylistTrack VALUES('p','stable',0)")
+            close()
+        }
+        val db=Room.databaseBuilder(context,MusicDatabase::class.java,name).addMigrations(*ALL_MIGRATIONS).build()
+        try {
+            assertEquals("stable",db.musicDao().playlistTracks("p").first().single().trackId)
+            assertEquals("stable",db.musicDao().searchIndexed("\"ecole*\"").first().single().trackId)
+        } finally { db.close(); context.deleteDatabase(name) }
+    }
     @Test fun tenThousandTracksRemainStableAndSearchWithoutAccents() = runBlocking {
         val db=Room.inMemoryDatabaseBuilder(context,MusicDatabase::class.java).build()
         try {
@@ -75,7 +108,7 @@ class LibraryBackupTest {
             repository.savePlaylist("mix","Ma playlist")
             repository.addToPlaylist("mix",track.trackId)
             repository.toggleFavorite(track.trackId)
-            repository.toggleMood(track.trackId,"Concentration")
+            repository.toggleMood(track.trackId,Mood.Focus)
             sourceDb.musicDao().saveEvent(ListeningEvent("event",track.trackId,1,40_000,true))
             settings.setEqualizer(EqualizerSettings(true,3,-1,2,listOf(EqualizerProfile("profile","Mon son",3,-1,2))))
             val stream=ByteArrayOutputStream()

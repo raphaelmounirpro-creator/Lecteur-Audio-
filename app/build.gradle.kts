@@ -11,11 +11,11 @@ android {
         applicationId = "be.raph.pulse"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     signingConfigs.getByName("debug") {
         val localKey = rootProject.file(".tools/pulse-debug.keystore")
         if (localKey.exists()) storeFile = localKey

@@ -22,7 +22,8 @@ class NavigationTest {
         compose.onNodeWithContentDescription("Basses").assertExists()
         compose.onNodeWithContentDescription("Médiums").assertExists()
         compose.onNodeWithContentDescription("Aigus").assertExists()
-        compose.onNodeWithText("Sauvegarder ce profil").performScrollTo().performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Sauvegarder ce profil"))
+        compose.onNodeWithText("Sauvegarder ce profil").performClick()
         compose.onNodeWithText("Nom").performTextInput(profileName)
         compose.onNodeWithText("Enregistrer").performClick()
         compose.waitUntil(5000) { runBlocking { (compose.activity.application as PulseApplication).settings.equalizer.first().profiles.any { it.name == profileName } } }
