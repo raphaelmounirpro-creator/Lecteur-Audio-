@@ -25,4 +25,15 @@ Sources officielles consultées :
 - [Room](https://developer.android.com/jetpack/androidx/releases/room), [DataStore](https://developer.android.com/jetpack/androidx/releases/datastore), [Media3](https://developer.android.com/jetpack/androidx/releases/media3).
 - Licences [AndroidX](https://github.com/androidx/androidx/blob/androidx-main/LICENSE.txt), [Media3](https://github.com/androidx/media/blob/release/LICENSE), [Kotlin](https://github.com/JetBrains/kotlin/blob/master/license/LICENSE.txt), [Coroutines](https://github.com/Kotlin/kotlinx.coroutines/blob/master/LICENSE.txt), [JUnit](https://github.com/junit-team/junit4/blob/main/LICENSE-junit.txt).
 
+## Outils d’intégration continue (hors APK)
+
+Vérification : 10 novembre 2026. Ces outils ne sont pas embarqués dans l’application.
+
+| Outil | Version épinglée | Licence | Usage |
+| --- | --- | --- | --- |
+| [ReactiveCircus/android-emulator-runner](https://github.com/ReactiveCircus/android-emulator-runner) | v2.38.0 (`a421e438…`) | Apache-2.0 | Workflow manuel des tests instrumentés |
+| Dependabot (fonction GitHub) | — | Service gratuit de GitHub | Propositions de mises à jour Gradle et Actions, relues avant fusion |
+
+Sur un dépôt privé, les workflows consomment le quota gratuit de minutes GitHub Actions ; le workflow émulateur n’est donc lancé qu’à la demande. La version 0.3.0 n’ajoute aucune dépendance d’exécution : l’inventaire `runtime-dependencies.txt` est inchangé.
+
 Les 92 artefacts runtime résolus et leurs licences POM, héritées du parent Maven si nécessaire, figurent dans `RUNTIME_LICENSES.md`. Elles sont Apache-2.0, sauf le protobuf embarqué par DataStore, sous BSD-3-Clause. Les textes Apache et protobuf ainsi que l'inventaire sont inclus dans les assets de l'APK, sous `licenses/`. Les notices doivent être conservées lors de la distribution. Le code propre à Pulse Music est sous licence MIT. Les dépendances conservent leurs licences respectives.

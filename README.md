@@ -1,12 +1,14 @@
 # Pulse Music
 
-## [Télécharger l’APK Android 0.2.0 — mise à jour debug](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.2.0/Pulse-Music-0.2.0-debug.apk)
+## [Télécharger l’APK Android 0.3.0 — mise à jour debug](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.3.0/Pulse-Music-0.3.0-debug.apk)
 
-**Android 8.0 minimum · Préversion de test · environ 15 Mo.** Cet APK conserve la signature debug de la version 0.1.0 pour permettre sa mise à jour. Le dépôt reste privé : connectez-vous à un compte GitHub autorisé pour télécharger les fichiers.
+**Android 8.0 minimum · Préversion de test · environ 15 Mo.** Cet APK conserve la signature debug des versions 0.1.0 et 0.2.0 : il les met à jour sans perte de données. Le dépôt reste privé : connectez-vous à un compte GitHub autorisé pour télécharger les fichiers.
 
-[Notes et fichiers de la version 0.2.0](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/tag/v0.2.0) · [Empreintes SHA-256](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.2.0/SHA256SUMS-0.2.0.txt)
+[Notes et fichiers de la version 0.3.0](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/tag/v0.3.0) · [Empreintes SHA-256](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.3.0/SHA256SUMS-0.3.0.txt)
 
-Une candidate signée avec la clé de production figure aussi dans les fichiers de la préversion. Sa signature est différente : lire [la procédure de changement de variante](docs/PRODUCTION.md) et sauvegarder vos données avant toute désinstallation.
+Vous avez installé la 0.2.0 signée pour la production ? Prenez `Pulse-Music-0.3.0-release.apk` dans les mêmes fichiers : même clé, mise à jour directe. Les deux variantes ont des signatures différentes : lire [la procédure de changement de variante](docs/PRODUCTION.md) et sauvegarder vos données avant toute désinstallation.
+
+**Nouveau en 0.3.0** : égaliseur corrigé, albums dans l’ordre des pistes, minuterie de sommeil, reprise après erreur de lecture, liaison des titres indisponibles et application plus fluide. Voir le [journal des versions](CHANGELOG.md).
 
 Pulse Music lit et organise les fichiers musicaux du téléphone, entièrement hors ligne. Aucun compte, abonnement, achat intégré, publicité, collecte ou service externe obligatoire. L’application ne fournit pas de catalogue musical et ne demande aucune permission Internet.
 
@@ -20,10 +22,12 @@ L’interface bleu nuit/violet reprend la direction visuelle fournie par l’uti
 
 Captures natives avec fichiers de test : [égaliseur](docs/images/v02-equalizer.png), [paysage](docs/images/v02-landscape.png) et [grand écran](docs/images/v02-tablet.png). Aucun morceau de démonstration n’est embarqué dans l’APK.
 
-- Bibliothèque locale : titres, albums, artistes, favoris, playlists et recherche avec accents normalisés.
-- Media3/ExoPlayer dans un service indépendant : lecture, pause, précédent/suivant, progression, aléatoire, répétition, file modifiable, notification et commandes système.
+- Bibliothèque locale : titres, albums, artistes, favoris, playlists et recherche avec accents normalisés. Albums lus dans l’ordre des disques et des pistes ; une compilation avec artiste d’album reste un seul album. « Tout lire » et « Aléatoire » sur chaque sélection.
+- Media3/ExoPlayer dans un service indépendant : lecture, pause, précédent (redémarre d’abord le titre), suivant, progression, aléatoire, répétition, file modifiable (toucher un titre le lit), notification et commandes système.
+- Minuterie de sommeil : 15, 30, 45 ou 60 minutes, ou fin du titre ; appliquée par le service, même écran verrouillé.
+- En cas d’erreur de lecture, « Réessayer » ou « Passer le titre », sans toucher aux favoris ni aux playlists.
 - Reprise de la file et de la position en pause, sans lecture automatique à l’ouverture.
-- Égaliseur basses/médiums/aigus de −12 à +12 dB, activable, avec profils nommés sauvegardés. Les fréquences et limites réelles dépendent de l’effet fourni par l’appareil ; une absence de prise en charge est signalée. Un gain élevé peut saturer le son.
+- Égaliseur basses/médiums/aigus de −12 à +12 dB avec profils nommés. Déplacer un curseur ou appliquer un profil l’active ; l’écran indique s’il agit réellement sur la lecture et affiche les bandes de l’appareil avec leur gain. Les fréquences et limites dépendent de l’effet fourni par l’appareil ; une absence de prise en charge est signalée. Un gain élevé peut saturer le son.
 - Mix Calme, Énergie, Concentration et Entraînement : classez vos morceaux depuis leur menu d’actions, puis choisissez une humeur à l’accueil. Ce classement est manuel, local et modifiable ; il n’utilise aucune API d’IA.
 - Collection interactive : touchez un vinyle pour ouvrir l’album et lancer ses titres.
 - Historique, temps réellement joué et classements persistants.
@@ -35,7 +39,8 @@ Captures natives avec fichiers de test : [égaliseur](docs/images/v02-equalizer.
 2. Copier les fichiers musicaux sur le téléphone et laisser Android les indexer.
 3. Autoriser l’accès audio et choisir **Actualiser la musique**.
 4. Toucher un titre ; son menu permet l’ajout à une playlist, à la file ou à un mix d’humeur.
-5. Ouvrir **Paramètres → Égaliseur et profils audio** pour régler le son.
+5. Ouvrir **Paramètres → Égaliseur et profils audio** pour régler le son pendant une lecture.
+6. Dans le lecteur, **Minuterie** arrête la lecture après la durée choisie.
 
 Le mini-lecteur reste accessible pendant la navigation. L’interface n’a pas besoin d’authentification.
 
@@ -45,9 +50,13 @@ Le scan utilise MediaStore hors du thread principal. L’identité interne UUID 
 
 Le rapprochement des identités est indexé par empreinte plutôt qu’une comparaison de chaque titre avec tous les autres. Le scan réutilise les empreintes si taille, date de modification et génération MediaStore disponible sont inchangées. **Analyse complète** relit tous les fichiers : elle reste nécessaire si un contenu a été remplacé sans changement observable de ces métadonnées. Modifier les tags intégrés ou réencoder un fichier change son empreinte ; la conservation de son identité n’est alors pas garantie.
 
-Les fichiers nouveaux ou modifiés sont sondés avec MediaExtractor avant indexation. Les fichiers illisibles sont signalés dans Paramètres, sans supprimer leurs anciens favoris ou références de playlist. Une corruption située plus loin dans un flux peut n’être détectée qu’à la lecture et être remontée par Media3.
+Les fichiers nouveaux ou modifiés sont sondés avec MediaExtractor avant indexation. Les fichiers illisibles sont signalés dans Paramètres, sans supprimer leurs anciens favoris ou références de playlist. Une corruption située plus loin dans un flux peut n’être détectée qu’à la lecture et être remontée par Media3. La progression « titres analysés / total » s’affiche pendant le calcul des empreintes.
 
-Les pochettes sont décodées hors du thread principal, échantillonnées à 512 px maximum et mises en cache en mémoire (16 Mo). Les images intégrées au fichier servent de repli lorsqu’une pochette d’album n’est pas disponible. Les fichiers audio ne sont jamais effacés par l’application.
+Au retour dans l’application, l’analyse est sautée si Android (11 et plus) indique qu’aucun média n’a changé. Une analyse n’écrit que les lignes réellement modifiées : sans changement, la bibliothèque n’est pas rechargée.
+
+**Titres indisponibles** : ils sont retirés des listes principales et regroupés dans Bibliothèque → Indisponibles, avec leurs favoris et playlists. Depuis le menu d’un titre, **Relier à un fichier présent** propose uniquement les fichiers de même titre, même artiste et durée proche (±2 s), puis demande confirmation avant de transférer favoris, playlists, humeurs et écoutes. **Retirer** (unitaire ou depuis Paramètres) supprime ces références dans Pulse Music, jamais un fichier audio. Exportez une sauvegarde avant un retrait groupé.
+
+Les pochettes sont chargées en parallèle hors du thread principal (`loadThumbnail` sur Android 10+), échantillonnées à 512 px maximum et mises en cache en mémoire (16 Mo). Les images intégrées au fichier servent de repli. Les fichiers audio ne sont jamais effacés par l’application.
 
 ## Sauvegardes et restauration
 
@@ -93,23 +102,25 @@ La variante release active la réduction de code et de ressources et exige les s
 
 ## Architecture et données
 
-Un module `app`, MVVM avec Repository. `core/model` définit les contrats et règles de recherche/audio ; `data/source` interroge MediaStore ; `data/database` contient Room et ses migrations ; `data/backup` gère le JSON portable. `playback` possède l’unique lecteur et l’égaliseur de session. DataStore conserve les préférences et profils.
+Un module `app`, MVVM avec Repository. `core/model` définit les contrats et règles (recherche, identités, numérotation, liaison) ; `data/source` interroge MediaStore ; `data/database` contient Room et ses migrations ; `data/backup` gère le JSON portable ; `data/diagnostics` tient le journal local. `playback` possède l’unique lecteur, l’égaliseur de session et la minuterie. `feature/*` regroupe un écran par fonctionnalité (accueil, bibliothèque, recherche, playlists, lecteur, statistiques, paramètres) ; `MusicViewModel` et `SettingsViewModel` séparent la musique des réglages. DataStore conserve les préférences et profils.
 
-Le schéma Room 2 ajoute l’index de recherche, les métadonnées de scan et les humeurs. La migration 1→2 préserve les données existantes et reconstruit l’index. Les schémas sont exportés dans `app/schemas`. Aucune migration destructive de secours.
+Le schéma Room 2 ajoute l’index de recherche, les métadonnées de scan et les humeurs. Le schéma 3 ajoute numéro de piste et de disque, artiste d’album, année et date d’ajout ; ces valeurs sont remplies à la prochaine analyse, sans recalculer les empreintes. Les migrations 1→2 et 2→3 préservent les données. Les schémas sont exportés dans `app/schemas`. Aucune migration destructive de secours.
 
-Une écoute compte une seule fois après 30 secondes réellement jouées, ou la moitié de la durée pour un titre plus court. Les pauses et déplacements dans le morceau n’ajoutent pas de temps. La file est sauvegardée chaque seconde ; une fermeture brutale peut perdre la dernière seconde.
+Une écoute compte une seule fois après 30 secondes réellement jouées, ou la moitié de la durée pour un titre plus court. Les pauses et déplacements dans le morceau n’ajoutent pas de temps. La file est enregistrée quand elle change ; l’index et la position toutes les 10 secondes pendant la lecture, ainsi qu’à la pause, au changement de titre et à l’arrêt. Une fermeture brutale peut perdre jusqu’à 10 secondes de position.
 
 ## Permissions et confidentialité
 
-Accès audio selon Android : READ_MEDIA_AUDIO à partir d’Android 13, READ_EXTERNAL_STORAGE jusqu’à Android 12L. Service audio au premier plan, verrou de veille et MODIFY_AUDIO_SETTINGS pour l’égaliseur. Aucun accès général aux fichiers, réseau, contacts, localisation ou microphone. Sauvegardes cloud automatiques désactivées ; l’export reste une action choisie par l’utilisateur.
+Accès audio selon Android : READ_MEDIA_AUDIO à partir d’Android 13, READ_EXTERNAL_STORAGE jusqu’à Android 12L. Service audio au premier plan, verrou de veille et MODIFY_AUDIO_SETTINGS pour l’égaliseur. Aucun accès général aux fichiers, réseau, contacts, localisation ou microphone. Sauvegardes cloud automatiques désactivées ; l’export reste une action choisie par l’utilisateur. Si l’autorisation audio a été refusée définitivement, un bouton ouvre les réglages Android de l’application.
+
+**Journal de diagnostic** (Paramètres → Diagnostic) : heure, zone et type des erreurs techniques, limité à 64 Ko, dans le stockage privé de l’application. Il ne contient ni titre, ni nom de fichier, ni chemin, ni message d’erreur. Il ne quitte le téléphone que si vous l’exportez ; l’export ajoute la version de l’application, la version d’Android et le modèle de l’appareil.
 
 ## Validation et évolutions
 
-Voir [la validation 0.2.0](docs/VALIDATION_0.2.md), [la validation initiale](docs/VALIDATION.md), [la feuille de route](docs/ROADMAP.md) et [les pistes d’amélioration](docs/AMELIORATIONS.md).
+Voir [la validation 0.3.0](docs/VALIDATION_0.3.md), [la validation 0.2.0](docs/VALIDATION_0.2.md), [la validation initiale](docs/VALIDATION.md), [la feuille de route](docs/ROADMAP.md) et [les pistes d’amélioration](docs/AMELIORATIONS.md).
 
-Le workflow [Android CI](.github/workflows/android.yml) exécute les tests JVM, Lint et la compilation des APK debug et de tests sur GitHub. Il ne lance pas d’émulateur et ne publie ni APK ni clé. Un résultat local ne vaut pas confirmation d’une CI distante.
+Le workflow [Android CI](.github/workflows/android.yml) exécute les tests JVM, Lint et la compilation des APK debug et de tests sur GitHub. Le workflow [Tests Android sur émulateur](.github/workflows/android-device.yml) exécute les tests instrumentés ; il se lance **manuellement** (onglet Actions) car, sur un dépôt privé, il consomme le quota gratuit de minutes. Aucun workflow ne publie d’APK ni de clé. Dependabot propose chaque semaine les mises à jour Gradle et chaque mois celles des actions, sous forme de pull requests à vérifier (licences, gratuité, tests) avant fusion. Un résultat local ne vaut pas confirmation d’une CI distante.
 
-Le NAS/OpenSubsonic, le streaming et les téléchargements restent des évolutions futures. L’architecture résout déjà une ressource de lecture par source, sans serveur fictif. Le fonctionnement local restera autonome et gratuit.
+Le NAS/OpenSubsonic, le streaming et les téléchargements sont **reportés**. L’architecture résout déjà une ressource de lecture par source, sans serveur fictif. Le fonctionnement local restera autonome et gratuit.
 
 ## Licences
 

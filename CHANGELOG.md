@@ -1,5 +1,17 @@
 # Journal des versions
 
+## 0.3.0 — 10 novembre 2026
+
+- Égaliseur corrigé : curseurs et profils l’activent, état réel et bandes de l’appareil affichés, nouvelle tentative d’attache à la lecture.
+- Migration Room 2→3 : numéro de piste et de disque, artiste d’album, année et date d’ajout ; albums lus dans l’ordre, compilations regroupées.
+- Minuterie de sommeil, reprise après erreur de lecture (« Réessayer », « Passer le titre »), saut dans la file, « Tout lire » et « Aléatoire ».
+- Liaison manuelle confirmée et retrait des titres indisponibles ; journal de diagnostic local exportable.
+- Performances : position publiée séparément, regroupements hors interface, pochettes en parallèle, actualisation sans écriture inutile, file enregistrée seulement quand elle change.
+- Retour Android dans la bibliothèque, Précédent qui redémarre le titre, icônes de favoris et de playlists, pluriels, accès aux réglages Android si l’autorisation est refusée.
+- Code découpé par fonctionnalité, Dependabot et workflow manuel de tests sur émulateur.
+
+Voir `docs/VALIDATION_0.3.md` pour les contrôles effectués et leurs limites.
+
 ## 0.2.0 — 9 novembre 2026
 
 - Refonte bleu/violet et surfaces translucides d’après la référence fournie, lecteur circulaire, navigation adaptative et collection de vinyles.
