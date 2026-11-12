@@ -1,5 +1,7 @@
 # Pulse Music
 
+Le code local **0.3.2**, non publié, ajoute Précédent au mini-lecteur dans l’ordre Précédent · Lecture/Pause · Suivant. APK local : `output/Pulse-Music-0.3.2-debug.apk`. Compilation `assembleDebug` et `lintDebug` réussies (0 erreur, 17 avertissements). Vérification manuelle sur émulateur Android 16 : Précédent passe du fichier de test B à A, Suivant revient à B ; capture inspectée dans `output/qa/miniplayer-0.3.2.png`. La suite complète de tests n’a pas été relancée pour cet ajout d’interface. Les liens GitHub ci-dessous restent ceux de la 0.3.1 publiée.
+
 ## [Télécharger l’APK Android 0.3.1 — préversion debug](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.3.1/Pulse-Music-0.3.1-debug.apk)
 
 **Android 8.0 minimum · Préversion de test · environ 15 Mo.** Le dépôt reste privé : connectez-vous à un compte GitHub autorisé pour télécharger les fichiers.

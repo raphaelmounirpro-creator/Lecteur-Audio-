@@ -209,6 +209,7 @@ fun MiniPlayer(state: PlayerState, controller: PlayerController, open: () -> Uni
                     Text(state.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
                     Text(state.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                IconButton(onClick = controller::previous, enabled = state.connected) { Icon(PreviousIcon, "Précédent") }
                 IconButton(onClick = controller::toggle, enabled = state.connected) { Icon(if (state.playing) PauseIcon else Icons.Default.PlayArrow, if (state.playing) "Pause" else "Lire") }
                 IconButton(onClick = controller::next, enabled = state.connected && state.queue.size > 1) { Icon(NextIcon, "Suivant") }
             }

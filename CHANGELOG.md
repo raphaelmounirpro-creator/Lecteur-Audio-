@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 0.3.2 — non publiée
+
+- Bouton Précédent ajouté au mini-lecteur, à gauche de Lecture/Pause et Suivant. Il utilise la même commande que le lecteur plein écran : redémarrer le morceau après quelques secondes, sinon revenir au précédent.
+
 ## 0.3.1 — 12 novembre 2026
 
 - Égaliseur logiciel intégré au flux PCM Media3 à la place de l’effet du téléphone, pour contourner les coupures signalées à l’activation. Aucun changement de sortie audio lors du basculement ; profils existants conservés.
