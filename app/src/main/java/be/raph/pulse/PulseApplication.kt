@@ -20,6 +20,6 @@ class PulseApplication : Application() {
     val settings by lazy { SettingsStore(this) }
     val backup by lazy { BackupManager(database, settings) }
     val diagnostics by lazy { DiagnosticLog(File(filesDir, "diagnostics/diagnostics.log")) }
-    val audioEffects = AudioEffectsManager { failure -> diagnostics.record("Égaliseur", failure) }
+    val audioEffects = AudioEffectsManager()
     val sleepTimer = SleepTimer(SystemClock::elapsedRealtime)
 }

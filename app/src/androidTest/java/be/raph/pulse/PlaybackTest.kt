@@ -13,7 +13,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import be.raph.pulse.data.source.LocalMusicSource
 import be.raph.pulse.playback.PlaybackService
 import be.raph.pulse.playback.SleepTimerState
-import be.raph.pulse.core.model.EqualizerBands
 import be.raph.pulse.core.model.EqualizerSettings
 import be.raph.pulse.playback.mediaItem
 import kotlinx.coroutines.runBlocking
@@ -86,15 +85,23 @@ class PlaybackTest {
                 fail("Playback condition timed out")
             }
             awaitCondition { player.isPlaying && player.currentPosition > 200 }
-            // The equalizer must really be applied to the playing session, band by band.
+            // Capability is published only after real PCM output has passed through the processor.
             val requested = EqualizerSettings(enabled = true, bass = 6, mid = -3, treble = 4)
             app.settings.updateEqualizer { requested.copy(profiles = it.profiles) }
             awaitCondition {
                 app.audioEffects.capability.value.let { capability ->
-                    capability.active && capability.bands.isNotEmpty() &&
-                        capability.bands.all { band -> kotlin.math.abs(band.levelMillibels - EqualizerBands.gain(band.centerHz, requested) * 100) <= 100 }
+                    capability.active && capability.bands.map { it.levelMillibels } == listOf(600, -300, 400)
                 }
             }
+            var eqPosition = 0L
+            instrumentation.runOnMainSync { eqPosition = player.currentPosition }
+            repeat(3) {
+                app.settings.updateEqualizer { it.copy(enabled = false) }
+                awaitCondition { !app.audioEffects.capability.value.active }
+                app.settings.updateEqualizer { it.copy(enabled = true) }
+                awaitCondition { app.audioEffects.capability.value.active }
+            }
+            awaitCondition { player.isPlaying && player.currentPosition > eqPosition + 500 }
             instrumentation.runOnMainSync {
                 player.shuffleModeEnabled = true
                 player.repeatMode = Player.REPEAT_MODE_ALL

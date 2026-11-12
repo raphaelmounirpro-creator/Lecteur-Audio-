@@ -17,11 +17,21 @@ class NavigationTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     @Test fun equalizerProfilesCanBeSavedAppliedAndRemoved() {
         val profileName = "Profil QA ${System.nanoTime()}"
-        compose.onNodeWithContentDescription("Paramètres").performClick()
-        compose.onNodeWithText("Égaliseur et profils audio").performClick()
+        compose.onNodeWithText("Recherche").performClick()
+        compose.onNode(hasText("Égaliseur") and isSelectable()).performClick()
+        compose.onNode(hasText("Égaliseur") and isSelected()).assertExists()
+        compose.onNodeWithText("Playlists").assertIsDisplayed()
         compose.onNodeWithContentDescription("Basses").assertExists()
         compose.onNodeWithContentDescription("Médiums").assertExists()
         compose.onNodeWithContentDescription("Aigus").assertExists()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val directory = File(context.getExternalFilesDir(null), "qa").apply { mkdirs() }
+        instrumentation.uiAutomation.takeScreenshot().let { bitmap ->
+            File(directory, "equalizer-${context.resources.configuration.screenWidthDp}dp.png").outputStream().use {
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+        }
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Sauvegarder ce profil"))
         compose.onNodeWithText("Sauvegarder ce profil").performClick()
         compose.onNodeWithText("Nom").performTextInput(profileName)

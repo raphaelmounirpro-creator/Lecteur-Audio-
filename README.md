@@ -8,6 +8,8 @@
 
 Vous avez installé la 0.2.0 signée pour la production ? Prenez `Pulse-Music-0.3.0-release.apk` dans les mêmes fichiers : même clé, mise à jour directe. Les deux variantes ont des signatures différentes : lire [la procédure de changement de variante](docs/PRODUCTION.md) et sauvegarder vos données avant toute désinstallation.
 
+Le code local prépare la **0.3.1**, avec un égaliseur logiciel et un accès entre Recherche et Playlists. Voir [les vérifications et limites du correctif](docs/VALIDATION_0.3.1.md). Les liens de téléchargement ci-dessus concernent encore la 0.3.0 publiée ; aucun nouvel APK n’a été publié sur GitHub.
+
 **Nouveau en 0.3.0** : égaliseur corrigé, albums dans l’ordre des pistes, minuterie de sommeil, reprise après erreur de lecture, liaison des titres indisponibles et application plus fluide. Voir le [journal des versions](CHANGELOG.md).
 
 Pulse Music lit et organise les fichiers musicaux du téléphone, entièrement hors ligne. Aucun compte, abonnement, achat intégré, publicité, collecte ou service externe obligatoire. L’application ne fournit pas de catalogue musical et ne demande aucune permission Internet.
@@ -27,7 +29,7 @@ Captures natives avec fichiers de test : [égaliseur](docs/images/v02-equalizer.
 - Minuterie de sommeil : 15, 30, 45 ou 60 minutes, ou fin du titre ; appliquée par le service, même écran verrouillé.
 - En cas d’erreur de lecture, « Réessayer » ou « Passer le titre », sans toucher aux favoris ni aux playlists.
 - Reprise de la file et de la position en pause, sans lecture automatique à l’ouverture.
-- Égaliseur basses/médiums/aigus de −12 à +12 dB avec profils nommés. Déplacer un curseur ou appliquer un profil l’active ; l’écran indique s’il agit réellement sur la lecture et affiche les bandes de l’appareil avec leur gain. Les fréquences et limites dépendent de l’effet fourni par l’appareil ; une absence de prise en charge est signalée. Un gain élevé peut saturer le son.
+- Égaliseur logiciel basses/médiums/aigus de −12 à +12 dB avec profils nommés, accessible entre Recherche et Playlists dans la barre ou le rail de navigation. Le traitement PCM intégré à Media3 remplace l’effet système susceptible de couper le son sur certains téléphones. Son activation ne recrée pas la sortie audio. Déplacer un curseur ou appliquer un profil l’active ; l’état affiché confirme le passage effectif des données audio dans le traitement. Filtres basses à 250 Hz, médiums à 1 kHz et aigus à 4 kHz, adaptés aux faibles taux d’échantillonnage. Un gain élevé peut saturer le son ; les profils existants sont conservés.
 - Mix Calme, Énergie, Concentration et Entraînement : classez vos morceaux depuis leur menu d’actions, puis choisissez une humeur à l’accueil. Ce classement est manuel, local et modifiable ; il n’utilise aucune API d’IA.
 - Collection interactive : touchez un vinyle pour ouvrir l’album et lancer ses titres.
 - Historique, temps réellement joué et classements persistants.
@@ -110,7 +112,7 @@ Une écoute compte une seule fois après 30 secondes réellement jouées, ou la 
 
 ## Permissions et confidentialité
 
-Accès audio selon Android : READ_MEDIA_AUDIO à partir d’Android 13, READ_EXTERNAL_STORAGE jusqu’à Android 12L. Service audio au premier plan, verrou de veille et MODIFY_AUDIO_SETTINGS pour l’égaliseur. Aucun accès général aux fichiers, réseau, contacts, localisation ou microphone. Sauvegardes cloud automatiques désactivées ; l’export reste une action choisie par l’utilisateur. Si l’autorisation audio a été refusée définitivement, un bouton ouvre les réglages Android de l’application.
+Accès audio selon Android : READ_MEDIA_AUDIO à partir d’Android 13, READ_EXTERNAL_STORAGE jusqu’à Android 12L. Service audio au premier plan et verrou de veille. L’égaliseur logiciel ne demande aucune permission supplémentaire. Aucun accès général aux fichiers, réseau, contacts, localisation ou microphone. Sauvegardes cloud automatiques désactivées ; l’export reste une action choisie par l’utilisateur. Si l’autorisation audio a été refusée définitivement, un bouton ouvre les réglages Android de l’application.
 
 **Journal de diagnostic** (Paramètres → Diagnostic) : heure, zone et type des erreurs techniques, limité à 64 Ko, dans le stockage privé de l’application. Il ne contient ni titre, ni nom de fichier, ni chemin, ni message d’erreur. Il ne quitte le téléphone que si vous l’exportez ; l’export ajoute la version de l’application, la version d’Android et le modèle de l’appareil.
 

@@ -56,13 +56,13 @@ fun EqualizerScreen(model: SettingsViewModel) {
         }
         if (capability.bands.isNotEmpty()) item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Bandes appliquées par l’appareil", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                Text("Réglages audio appliqués", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 Text(
                     capability.bands.joinToString(" · ") { "${EqualizerBands.frequencyLabel(it.centerHz)} ${EqualizerBands.levelLabel(it.levelMillibels)}" },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text("Basses : bandes sous 250 Hz · Médiums : 250 Hz à 4 kHz · Aigus : au-delà.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Basses, médiums et aigus : fréquences des filtres et gains demandés. Les fréquences sont adaptées aux fichiers à faible taux d’échantillonnage.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         item { Text("Vos profils", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() }) }

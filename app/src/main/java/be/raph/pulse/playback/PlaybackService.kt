@@ -2,6 +2,9 @@ package be.raph.pulse.playback
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.content.Context
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import android.os.SystemClock
 import androidx.media3.common.*
 import androidx.media3.common.util.UnstableApi
@@ -38,7 +41,22 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        player = ExoPlayer.Builder(this, DefaultRenderersFactory(this)).build().apply {
+        val renderers = object : DefaultRenderersFactory(this) {
+            override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
+                // In Media3 1.8 the context-free sink has PCM-only capabilities (no passthrough).
+                @Suppress("DEPRECATION")
+                DefaultAudioSink.Builder()
+                    .setEnableFloatOutput(false)
+                    .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                    .setAudioProcessors(arrayOf(EqualizerAudioProcessor(app.audioEffects)))
+                    .build()
+        }
+        player = ExoPlayer.Builder(this, renderers).build().apply {
+            // PCM processing must also run on Bluetooth/HDMI; never bypass it with offload/passthrough.
+            trackSelectionParameters = trackSelectionParameters.buildUpon()
+                .setAudioOffloadPreferences(androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences.Builder()
+                    .setAudioOffloadMode(androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_DISABLED).build())
+                .build()
             setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
             setHandleAudioBecomingNoisy(true)
             setWakeMode(C.WAKE_MODE_LOCAL)
@@ -46,7 +64,6 @@ class PlaybackService : MediaSessionService() {
         val activity = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         session = MediaSession.Builder(this, player).setSessionActivity(activity).build()
         player.addListener(listener)
-        app.audioEffects.bind(player.audioSessionId)
         scope.launch { app.settings.equalizer.collect { app.audioEffects.apply(it) } }
         scope.launch { app.sleepTimer.state.collect(::applySleepTimer) }
         scope.launch {
@@ -73,12 +90,9 @@ class PlaybackService : MediaSessionService() {
     }
 
     private val listener = object : Player.Listener {
-        override fun onAudioSessionIdChanged(audioSessionId: Int) { app.audioEffects.bind(audioSessionId) }
-
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             tick()
             wasPlaying = isPlaying
-            if (isPlaying) app.audioEffects.ensureAttached()
             if (!isPlaying) {
                 persistEvent()
                 persistPosition()

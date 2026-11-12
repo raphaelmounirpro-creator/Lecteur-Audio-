@@ -42,7 +42,7 @@ private object Routes {
     const val STATISTICS = "statistics"
     const val SETTINGS = "settings"
     const val EQUALIZER = "equalizer"
-    val secondary = setOf(PLAYER, STATISTICS, SETTINGS, EQUALIZER)
+    val secondary = setOf(PLAYER, STATISTICS, SETTINGS)
 }
 
 private data class Destination(val route: String, val label: String, val icon: ImageVector)
@@ -51,6 +51,7 @@ private val destinations = listOf(
     Destination(Routes.HOME, "Accueil", Icons.Default.Home),
     Destination(Routes.LIBRARY, "Musique", NoteIcon),
     Destination(Routes.SEARCH, "Recherche", Icons.Default.Search),
+    Destination(Routes.EQUALIZER, "Égaliseur", EqualizerIcon),
     Destination(Routes.PLAYLISTS, "Playlists", PlaylistIcon),
 )
 
@@ -97,7 +98,7 @@ private fun PulseScaffold(model: MusicViewModel, settings: SettingsViewModel, ac
                             selected = route == item.route,
                             onClick = { navigate(item.route) },
                             icon = { Icon(item.icon, null) },
-                            label = { Text(item.label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                            label = { Text(item.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         )
                     }
                 }

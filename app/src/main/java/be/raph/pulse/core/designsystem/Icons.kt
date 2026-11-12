@@ -9,6 +9,12 @@ import androidx.compose.ui.unit.dp
 private fun icon(name: String, block: androidx.compose.ui.graphics.vector.PathBuilder.() -> Unit) =
     ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply { path(fill = SolidColor(Color.Black), pathBuilder = block) }.build()
 
+val EqualizerIcon = icon("Equalizer") {
+    moveTo(4f, 10f); lineTo(8f, 10f); lineTo(8f, 20f); lineTo(4f, 20f); close()
+    moveTo(10f, 4f); lineTo(14f, 4f); lineTo(14f, 20f); lineTo(10f, 20f); close()
+    moveTo(16f, 7f); lineTo(20f, 7f); lineTo(20f, 20f); lineTo(16f, 20f); close()
+}
+
 val PauseIcon = icon("Pause") {
     moveTo(6f, 4f); lineTo(10f, 4f); lineTo(10f, 20f); lineTo(6f, 20f); close()
     moveTo(14f, 4f); lineTo(18f, 4f); lineTo(18f, 20f); lineTo(14f, 20f); close()

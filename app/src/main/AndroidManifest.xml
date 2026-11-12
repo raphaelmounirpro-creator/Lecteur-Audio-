@@ -6,7 +6,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <application android:name=".PulseApplication" android:allowBackup="false" android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="Pulse Music" android:icon="@drawable/ic_pulse" android:supportsRtl="true"
         android:theme="@style/Theme.Pulse">

@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 0.3.1 — non publiée — 12 novembre 2026
+
+- Égaliseur logiciel intégré au flux PCM Media3 à la place de l’effet du téléphone, pour contourner les coupures signalées à l’activation. Aucun changement de sortie audio lors du basculement ; profils existants conservés.
+- Onglet Égaliseur entre Recherche et Playlists, dans la barre inférieure et le rail sur grand écran.
+- Permission MODIFY_AUDIO_SETTINGS retirée ; aucune nouvelle dépendance.
+
 ## 0.3.0 — 10 novembre 2026
 
 - Égaliseur corrigé : curseurs et profils l’activent, état réel et bandes de l’appareil affichés, nouvelle tentative d’attache à la lecture.
