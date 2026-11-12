@@ -1,6 +1,6 @@
 # Journal des versions
 
-## 0.3.2 — non publiée
+## 0.3.2 — 12 novembre 2026
 
 - Bouton Précédent ajouté au mini-lecteur, à gauche de Lecture/Pause et Suivant. Il utilise la même commande que le lecteur plein écran : redémarrer le morceau après quelques secondes, sinon revenir au précédent.
 
