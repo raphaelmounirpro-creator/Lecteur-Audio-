@@ -1,14 +1,16 @@
 # Pulse Music
 
-## [Télécharger l’APK Android 0.3.0 — mise à jour debug](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.3.0/Pulse-Music-0.3.0-debug.apk)
+## [Télécharger l’APK Android 0.3.1 — préversion debug](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.3.1/Pulse-Music-0.3.1-debug.apk)
 
-**Android 8.0 minimum · Préversion de test · environ 15 Mo.** Cet APK conserve la signature debug des versions 0.1.0 et 0.2.0 : il les met à jour sans perte de données. Le dépôt reste privé : connectez-vous à un compte GitHub autorisé pour télécharger les fichiers.
+**Android 8.0 minimum · Préversion de test · environ 15 Mo.** Le dépôt reste privé : connectez-vous à un compte GitHub autorisé pour télécharger les fichiers.
 
-[Notes et fichiers de la version 0.3.0](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/tag/v0.3.0) · [Empreintes SHA-256](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.3.0/SHA256SUMS-0.3.0.txt)
+**Attention : la signature de cet APK 0.3.1 diffère de celle du debug 0.3.0 publié. Android refuse une mise à jour directe sur cette installation. Ne désinstallez pas l’application contenant vos données avant d’avoir exporté et vérifié une sauvegarde depuis Paramètres.** Cette version n’est pas non plus une mise à jour directe des APK signés pour la production. Voir [les précautions de changement de signature](docs/PRODUCTION.md).
 
-Vous avez installé la 0.2.0 signée pour la production ? Prenez `Pulse-Music-0.3.0-release.apk` dans les mêmes fichiers : même clé, mise à jour directe. Les deux variantes ont des signatures différentes : lire [la procédure de changement de variante](docs/PRODUCTION.md) et sauvegarder vos données avant toute désinstallation.
+[Notes et fichiers de la version 0.3.1](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/tag/v0.3.1) · [Empreinte SHA-256](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.3.1/SHA256SUMS-0.3.1.txt)
 
-Le code local prépare la **0.3.1**, avec un égaliseur logiciel et un accès entre Recherche et Playlists. Voir [les vérifications et limites du correctif](docs/VALIDATION_0.3.1.md). Les liens de téléchargement ci-dessus concernent encore la 0.3.0 publiée ; aucun nouvel APK n’a été publié sur GitHub.
+Seul l’APK debug 0.3.1 est disponible dans cette release. Aucun APK 0.3.1 signé avec la clé de production historique n’est fourni.
+
+**Nouveau en 0.3.1** : égaliseur logiciel et accès entre Recherche et Playlists. Voir [les vérifications et limites du correctif](docs/VALIDATION_0.3.1.md). L’écoute sur le téléphone ayant rencontré les coupures reste à confirmer.
 
 **Nouveau en 0.3.0** : égaliseur corrigé, albums dans l’ordre des pistes, minuterie de sommeil, reprise après erreur de lecture, liaison des titres indisponibles et application plus fluide. Voir le [journal des versions](CHANGELOG.md).
 

@@ -33,7 +33,7 @@ adb -s emulator-5554 shell am instrument -w -r be.raph.pulse.test/androidx.test.
 
 Le lanceur `testDebugUnitTest` échoue sur cet environnement Windows avant les assertions (`GradleWorkerMain` introuvable, chemin utilisateur accentué), y compris après une tentative avec des chemins courts. Il n’est donc pas annoncé comme réussi. Les 41 mêmes tests compilés ont été exécutés avec `org.junit.runner.JUnitCore`, en passant directement le classpath des classes et des dépendances JUnit, Hamcrest, Kotlin, annotations et Coroutines ; résultat `OK (41 tests)`. Le lancement des scripts PowerShell étant désactivé, les commandes ADB ont été exécutées directement.
 
-APK local : `output/Pulse-Music-0.3.1-debug.apk`. Aucun envoi GitHub ni publication. Les liens GitHub du README restent ceux de la 0.3.0 publiée. La signature debug locale peut différer de celle d’une installation précédente ; ne pas désinstaller l’application contenant les données pour contourner un refus de signature.
+APK local : `output/Pulse-Music-0.3.1-debug.apk`. La préversion GitHub 0.3.1 distribue cet APK debug et son empreinte SHA-256. La signature debug locale diffère de celle du debug 0.3.0 publié (certificats vérifiés avec apksigner) ; ne pas désinstaller l’application contenant les données pour contourner un refus de signature.
 
 SHA-256 : `fc2f1263e1dc83f59715116f4bb2f2861916a0d57abc4f9cd95e04a0a626db8c`.
 
