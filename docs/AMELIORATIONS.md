@@ -78,6 +78,37 @@ Statut : **réalisé dans la version 0.3.0**, sauf mention contraire. Les contr�
 - **Continuité entre albums** : vérifier la lecture sans interruption et les métadonnées de gain lorsqu’elles existent. Ajouter une normalisation uniquement avec une stratégie locale documentée et des mesures audio ; ne pas inventer une valeur de gain.
 - **Actions dans la notification** : favori et lecture aléatoire depuis la notification média.
 
+## Pistes issues de la relecture du code 0.3.0
+
+Constats tirés de la lecture du code source, **non mesurés ni vérifiés sur appareil**. Chaque point doit être confirmé (mesure, test ou essai) avant correction. Priorité suggérée : 1) jeton MediaStore persistant et double analyse ; 2) statistiques recalculées pendant l’écoute ; 3) égaliseur logiciel Media3.
+
+### Performance et fiabilité
+
+- **Statistiques recalculées toutes les 10 secondes pendant l’écoute** : l’événement d’écoute est enregistré toutes les 10 s ([PlaybackService.kt](../app/src/main/java/be/raph/pulse/playback/PlaybackService.kt)), ce qui relance l’agrégation `GROUP BY` sur tout l’historique ([MusicDatabase.kt](../app/src/main/java/be/raph/pulse/data/database/MusicDatabase.kt)) puis les calculs « écoutes récentes », accueil et statistiques. Pistes : agrégats incrémentaux ou émission filtrée (`distinctUntilChanged`, fréquence limitée). Critère : coût constant quelle que soit la taille de l’historique.
+- **Jeton de changement MediaStore conservé en mémoire seulement** : `lastChangeToken` ([MusicRepository.kt](../app/src/main/java/be/raph/pulse/data/repository/MusicRepository.kt)) est perdu à chaque arrêt du processus, donc chaque démarrage à froid relance une analyse. Le conserver dans DataStore. Critère : aucun scan au démarrage si Android ne signale aucun changement.
+- **Premier scan long sur une grande bibliothèque** : chaque fichier est lu en entier pour l’empreinte SHA-256, l’un après l’autre ([LocalMusicSource.kt](../app/src/main/java/be/raph/pulse/data/source/LocalMusicSource.kt)). Un parallélisme borné (2 à 4 fichiers) réduirait la durée sans modifier les identités.
+- **Double analyse possible** : `refreshIfChanged()` vérifie `scanning` avant le `launch`, mais l’indicateur n’est positionné qu’à l’intérieur ([MusicViewModel.kt](../app/src/main/java/be/raph/pulse/feature/MusicViewModel.kt)). Deux reprises rapprochées peuvent enchaîner deux analyses ; le mutex évite la corruption, pas le travail en double.
+- **Écriture bloquante à l’arrêt du service** : `runBlocking` sur le thread principal dans `onDestroy` peut provoquer un ANR si la base est occupée. Borner la durée (`withTimeout`).
+- **Baseline Profile** (`androidx.profileinstaller`, gratuit) : démarrage et défilement plus fluides en release. Vérifier la licence et l’inscrire dans [DEPENDENCIES.md](DEPENDENCIES.md).
+
+### Écoute
+
+- **Égaliseur logiciel Media3** : l’effet `android.media.audiofx.Equalizer` varie selon l’appareil (nombre de bandes, refus, reprise par un effet système). Un égaliseur à filtres biquad dans un `AudioProcessor` ExoPlayer serait identique sur toutes les sorties, avec préamplification et limiteur contre la saturation. Alternative : `DynamicsProcessing` (Android 9+).
+- **Mode aléatoire conservé d’une sélection à l’autre** : toucher un titre garde le mode aléatoire précédent ([PlayerController.kt](../app/src/main/java/be/raph/pulse/playback/PlayerController.kt)) ; un album peut alors se lire dans le désordre. Choisir un comportement explicite par type de sélection.
+- **Titre indisponible touché sans retour** : `play()` ne fait rien si le titre choisi est indisponible. Afficher un message ou proposer « Relier à un fichier présent ».
+
+### Nouvelles fonctions locales
+
+- **Android Auto, montres et Assistant** : passer à `MediaLibraryService` pour parcourir albums, playlists et favoris, et implémenter `onAddMediaItems` pour que les commandes externes (reprise Bluetooth, « joue… ») reçoivent des éléments lisibles.
+- **Statistiques par période** (semaine, mois, année, tout) : l’écran liste aujourd’hui tous les titres écoutés avant les artistes ([StatisticsScreen.kt](../app/src/main/java/be/raph/pulse/feature/statistics/StatisticsScreen.kt)), rendus difficiles d’accès sur un long historique. Limiter chaque section (par exemple 20 éléments, « Voir tout ») et regrouper par artiste d’album lorsqu’il est connu.
+- **Paroles locales `.lrc`** (fichier voisin ou tag intégré), synchronisées avec la position.
+- **Widget d’écran d’accueil** ou tuile de réglages rapides.
+
+### Qualité et tests
+
+- **Tests JVM manquants** pour `PlayerController`, `MusicViewModel` et la validation JSON de `BackupManager` (couverte seulement par des tests instrumentés, non exécutés par la CI). Extraire la validation des sauvegardes en logique pure testable dans `testDebugUnitTest`.
+- **Clés de la file d’attente** `"$index:$mediaId"` ([PlayerScreen.kt](../app/src/main/java/be/raph/pulse/feature/player/PlayerScreen.kt)) : chaque déplacement change les clés suivantes, ce qui recompose la liste et empêche les animations de réordonnancement.
+
 ## Évolution NAS — reportée
 
 OpenSubsonic/Navidrome, stockage sécurisé des identifiants, pagination distante et téléchargements reprenables restent envisagés plus tard. La bibliothèque locale doit rester autonome et toute solution gratuite pour le fonctionnement prévu.
