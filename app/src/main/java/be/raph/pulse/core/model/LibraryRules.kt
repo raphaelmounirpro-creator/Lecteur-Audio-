@@ -28,6 +28,20 @@ enum class Mood(val label: String) {
     }
 }
 
+/** Order of the track and favorite lists, remembered between launches by its [name]. */
+enum class TrackSort(val label: String) {
+    Title("Titre"),
+    Artist("Artiste"),
+    Album("Album"),
+    Recent("Ajout récent"),
+    Duration("Durée"),
+    ;
+
+    companion object {
+        fun fromName(name: String?): TrackSort = entries.firstOrNull { it.name == name } ?: Title
+    }
+}
+
 /** French plural: 0 and 1 take the singular form. */
 fun countLabel(count: Long, singular: String, plural: String): String = "$count ${if (count in -1L..1L) singular else plural}"
 fun countLabel(count: Int, singular: String, plural: String): String = countLabel(count.toLong(), singular, plural)

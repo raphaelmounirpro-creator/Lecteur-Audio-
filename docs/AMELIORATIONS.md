@@ -67,7 +67,8 @@ Statut : **réalisé dans la version 0.3.0**, sauf mention contraire. Les contr�
 
 - **Import/export M3U8** en complément des sauvegardes JSON : prévisualiser les rapprochements, garder les titres manquants et refuser les correspondances ambiguës. Ne jamais déduire une identité du seul titre.
 - **Règles de mix explicables** : compléter le classement manuel des humeurs par des règles locales choisies par l’utilisateur, comme durée, artiste, favoris et dernière écoute. Une éventuelle analyse de tempo doit être locale, facultative, mesurée et corrigeable ; ne pas présenter une estimation comme une émotion certaine.
-- **Filtres de collection** : dossiers à exclure, durée minimum facultative et choix du tri. Ne jamais supprimer les fichiers depuis un simple filtre.
+- **Filtres de collection** : dossiers à exclure et durée minimum facultative (le choix du tri des titres existe depuis la version suivant la 0.3.0). Ne jamais supprimer les fichiers depuis un simple filtre.
+- **Doublons probables** : proposer, avec confirmation, les fichiers de même titre, même artiste et durée proche mais de contenu différent (MP3 et FLAC). Seuls les fichiers identiques sont regroupés automatiquement aujourd’hui.
 - **Empreinte du flux audio** : calculer l’empreinte sans les blocs de tags (ID3, métadonnées FLAC) pour qu’une modification de tags conserve l’identité. Nécessite une version d’empreinte et une migration qui garde les anciennes valeurs.
 - **Textes dans les ressources Android** : déplacer les libellés dans `strings.xml` si une traduction devient nécessaire. L’interface reste en français pour le moment.
 

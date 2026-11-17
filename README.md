@@ -1,5 +1,7 @@
 # Pulse Music
 
+Le code **0.4.0** (tri des titres, retrait automatique des doublons identiques) est validé localement mais pas encore publié : les liens ci-dessous restent ceux de la 0.3.2. Voir [la validation 0.4.0](docs/VALIDATION_0.4.md).
+
 **Nouveau en 0.3.2** : bouton Précédent dans le mini-lecteur, à gauche de Lecture/Pause et Suivant. Compilation `assembleDebug` et `lintDebug` réussies (0 erreur, 17 avertissements). Vérification manuelle sur émulateur Android 16 : Précédent passe du fichier de test B à A, Suivant revient à B. La suite complète de tests n’a pas été relancée pour cet ajout d’interface.
 
 ## [Télécharger l’APK Android 0.3.2 — préversion debug](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.3.2/Pulse-Music-0.3.2-debug.apk)
@@ -31,6 +33,8 @@ L’interface bleu nuit/violet reprend la direction visuelle fournie par l’uti
 Captures natives avec fichiers de test : [égaliseur](docs/images/v02-equalizer.png), [paysage](docs/images/v02-landscape.png) et [grand écran](docs/images/v02-tablet.png). Aucun morceau de démonstration n’est embarqué dans l’APK.
 
 - Bibliothèque locale : titres, albums, artistes, favoris, playlists et recherche avec accents normalisés. Albums lus dans l’ordre des disques et des pistes ; une compilation avec artiste d’album reste un seul album. « Tout lire » et « Aléatoire » sur chaque sélection.
+- Tri des titres et des favoris par titre, artiste, album, ajout récent ou durée (bouton **Trier** de la bibliothèque) ; le choix est mémorisé. « Tout lire » suit l’ordre choisi.
+- Doublons retirés automatiquement : un fichier identique à un autre n’apparaît qu’une fois, et ses favoris, playlists, humeurs et écoutes sont regroupés. Aucun fichier n’est effacé (voir ci-dessous).
 - Media3/ExoPlayer dans un service indépendant : lecture, pause, précédent (redémarre d’abord le titre), suivant, progression, aléatoire, répétition, file modifiable (toucher un titre le lit), notification et commandes système.
 - Minuterie de sommeil : 15, 30, 45 ou 60 minutes, ou fin du titre ; appliquée par le service, même écran verrouillé.
 - En cas d’erreur de lecture, « Réessayer » ou « Passer le titre », sans toucher aux favoris ni aux playlists.
@@ -63,6 +67,8 @@ Les fichiers nouveaux ou modifiés sont sondés avec MediaExtractor avant indexa
 Au retour dans l’application, l’analyse est sautée si Android (11 et plus) indique qu’aucun média n’a changé. Une analyse n’écrit que les lignes réellement modifiées : sans changement, la bibliothèque n’est pas rechargée.
 
 **Titres indisponibles** : ils sont retirés des listes principales et regroupés dans Bibliothèque → Indisponibles, avec leurs favoris et playlists. Depuis le menu d’un titre, **Relier à un fichier présent** propose uniquement les fichiers de même titre, même artiste et durée proche (±2 s), puis demande confirmation avant de transférer favoris, playlists, humeurs et écoutes. **Retirer** (unitaire ou depuis Paramètres) supprime ces références dans Pulse Music, jamais un fichier audio. Exportez une sauvegarde avant un retrait groupé.
+
+**Doublons** : deux fichiers de même empreinte SHA-256 (contenu identique à l’octet près, par exemple une copie « titre (1).mp3 ») sont un seul morceau. À chaque analyse, Pulse Music garde la copie la plus anciennement ajoutée au téléphone (puis l’identifiant MediaStore le plus bas, pour un choix stable) et masque les autres dans la bibliothèque, les albums, les artistes, la recherche et les mix. Leurs favoris, entrées de playlist, humeurs et écoutes passent sur la copie gardée ; une playlist qui contenait les deux copies n’en garde qu’une. Si le fichier gardé disparaît, ses données passent automatiquement sur une copie identique encore présente, sans passer par Indisponibles. Paramètres → Bibliothèque indique le nombre de doublons retirés. Les fichiers restent sur le téléphone : supprimez-les avec un gestionnaire de fichiers pour libérer de l’espace. Deux fichiers qui partagent seulement le titre, l’artiste ou la durée (un MP3 et un FLAC, une version live, des tags modifiés) ne sont **jamais** considérés comme doublons.
 
 Les pochettes sont chargées en parallèle hors du thread principal (`loadThumbnail` sur Android 10+), échantillonnées à 512 px maximum et mises en cache en mémoire (16 Mo). Les images intégrées au fichier servent de repli. Les fichiers audio ne sont jamais effacés par l’application.
 
@@ -124,7 +130,7 @@ Accès audio selon Android : READ_MEDIA_AUDIO à partir d’Android 13, READ_EXT
 
 ## Validation et évolutions
 
-Voir [la validation 0.3.0](docs/VALIDATION_0.3.md), [la validation 0.2.0](docs/VALIDATION_0.2.md), [la validation initiale](docs/VALIDATION.md), [la feuille de route](docs/ROADMAP.md) et [les pistes d’amélioration](docs/AMELIORATIONS.md).
+Voir [la validation 0.4.0](docs/VALIDATION_0.4.md), [la validation 0.3.1](docs/VALIDATION_0.3.1.md), [la validation 0.3.0](docs/VALIDATION_0.3.md), [la validation 0.2.0](docs/VALIDATION_0.2.md), [la validation initiale](docs/VALIDATION.md), [la feuille de route](docs/ROADMAP.md) et [les pistes d’amélioration](docs/AMELIORATIONS.md).
 
 Le workflow [Android CI](.github/workflows/android.yml) exécute les tests JVM, Lint et la compilation des APK debug et de tests sur GitHub. Le workflow [Tests Android sur émulateur](.github/workflows/android-device.yml) exécute les tests instrumentés ; il se lance **manuellement** (onglet Actions) car, sur un dépôt privé, il consomme le quota gratuit de minutes. Aucun workflow ne publie d’APK ni de clé. Dependabot propose chaque semaine les mises à jour Gradle et chaque mois celles des actions, sous forme de pull requests à vérifier (licences, gratuité, tests) avant fusion. Un résultat local ne vaut pas confirmation d’une CI distante.
 

@@ -200,6 +200,13 @@ interface MusicDao {
 
     @Query("SELECT trackId FROM Track WHERE available = 0")
     suspend fun unavailableIds(): List<String>
+
+    /** Tracks among [ids] that still carry a favorite, playlist entry, mood or listening history. */
+    @Query(
+        "SELECT trackId FROM Favorite WHERE trackId IN (:ids) UNION SELECT trackId FROM PlaylistTrack WHERE trackId IN (:ids) " +
+            "UNION SELECT trackId FROM MoodTag WHERE trackId IN (:ids) UNION SELECT trackId FROM ListeningEvent WHERE trackId IN (:ids)",
+    )
+    suspend fun idsWithUserData(ids: List<String>): List<String>
 }
 
 @Database(

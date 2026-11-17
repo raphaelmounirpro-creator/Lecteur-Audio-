@@ -9,16 +9,22 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import be.raph.pulse.core.designsystem.*
+import be.raph.pulse.core.model.TrackSort
 import be.raph.pulse.core.model.countLabel
 import be.raph.pulse.data.database.Track
 import be.raph.pulse.feature.MusicViewModel
@@ -30,7 +36,8 @@ private enum class LibraryFilter(val label: String) { Tracks("Titres"), Albums("
 @Composable
 fun LibraryScreen(model: MusicViewModel, access: LibraryAccess, player: PlayerState, more: (Track) -> Unit) {
     val index by model.library.collectAsStateWithLifecycle()
-    val tracks by model.tracks.collectAsStateWithLifecycle()
+    val sorted by model.sortedTracks.collectAsStateWithLifecycle()
+    val sort by model.trackSort.collectAsStateWithLifecycle()
     val favorites by model.favorites.collectAsStateWithLifecycle()
     val scanning by model.scanning.collectAsStateWithLifecycle()
     val progress by model.scanProgress.collectAsStateWithLifecycle()
@@ -70,11 +77,12 @@ fun LibraryScreen(model: MusicViewModel, access: LibraryAccess, player: PlayerSt
         if (index.available.isNotEmpty()) LaunchedEffect(group) { group = null }
         return
     }
-    val favoriteTracks = remember(tracks, favorites) { tracks.filter { it.trackId in favorites } }
+    // Hidden identical copies are already left out of the index; unavailable favorites follow the present ones.
+    val favoriteTracks = remember(sorted, index.unavailable, favorites) { (sorted + index.unavailable).filter { it.trackId in favorites } }
     val shown = album?.tracks ?: artist?.tracks ?: when (filter) {
         LibraryFilter.Favorites -> favoriteTracks
         LibraryFilter.Unavailable -> index.unavailable
-        else -> index.available
+        else -> sorted
     }
     MusicList(shown, favorites, player.trackId, enabled, !scanning, { model.player.play(shown, it.trackId) }, model::favorite, more, header = {
         when {
@@ -92,6 +100,7 @@ fun LibraryScreen(model: MusicViewModel, access: LibraryAccess, player: PlayerSt
                 Text("Bibliothèque", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
                 filters()
                 permission()
+                if (filter != LibraryFilter.Unavailable) SortMenu(sort, model::sortTracks)
             }
         }
         if (filter == LibraryFilter.Unavailable) {
@@ -112,6 +121,28 @@ private fun LibraryFilters(selected: LibraryFilter, unavailable: Int, select: (L
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         LibraryFilter.entries.filter { it != LibraryFilter.Unavailable || unavailable > 0 }.forEach { value ->
             FilterChip(selected == value, onClick = { select(value) }, label = { Text(if (value == LibraryFilter.Unavailable) "${value.label} ($unavailable)" else value.label) })
+        }
+    }
+}
+
+@Composable
+private fun SortMenu(current: TrackSort, select: (TrackSort) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = "Trier les titres, actuellement par ${current.label}" }) {
+            Text("Trier : ${current.label}")
+            Icon(Icons.Default.KeyboardArrowDown, null)
+        }
+        DropdownMenu(open, onDismissRequest = { open = false }) {
+            TrackSort.entries.forEach { sort ->
+                val chosen = sort == current
+                DropdownMenuItem(
+                    text = { Text(sort.label) },
+                    onClick = { open = false; if (!chosen) select(sort) },
+                    leadingIcon = { if (chosen) Icon(Icons.Default.Check, null) },
+                    modifier = Modifier.semantics { selected = chosen },
+                )
+            }
         }
     }
 }

@@ -1,6 +1,8 @@
 package be.raph.pulse.feature.library
 
+import be.raph.pulse.core.model.TrackSort
 import be.raph.pulse.data.database.Track
+import be.raph.pulse.data.repository.DuplicateTracks
 import java.text.Collator
 import java.util.Locale
 
@@ -17,6 +19,8 @@ data class LibraryIndex(
     val albums: List<AlbumGroup> = emptyList(),
     val artists: List<ArtistGroup> = emptyList(),
     val recentlyAdded: List<Track> = emptyList(),
+    /** Hidden identical copies → the copy shown in their place. */
+    val duplicates: Map<String, String> = emptyMap(),
 ) {
     fun album(key: String?) = albums.firstOrNull { it.key == key }
     fun artist(name: String?) = artists.firstOrNull { it.name == name }
@@ -30,9 +34,13 @@ data class LibraryIndex(
         /** An album artist keeps a compilation together; otherwise the MediaStore album (via its artwork URI) is used. */
         fun albumKey(track: Track) = "${track.sourceId}:${track.albumArtist.ifBlank { track.artworkUri ?: track.artist }}:${track.album}"
 
+        private fun collator() = Collator.getInstance(Locale.FRENCH).apply { strength = Collator.PRIMARY }
+
         fun build(tracks: List<Track>): LibraryIndex {
-            val collator = Collator.getInstance(Locale.FRENCH).apply { strength = Collator.PRIMARY }
-            val available = tracks.filter { it.available }.sortedWith { a, b -> collator.compare(a.title, b.title) }
+            val collator = collator()
+            val duplicates = DuplicateTracks.plan(tracks)
+            val shown = if (duplicates.isEmpty()) tracks else tracks.filter { it.trackId !in duplicates }
+            val available = shown.filter { it.available }.sortedWith { a, b -> collator.compare(a.title, b.title) }
             val albums = available.groupBy(::albumKey).map { (key, values) ->
                 val sorted = values.sortedWith(albumOrder)
                 val artists = sorted.map { it.artist }.distinct()
@@ -48,7 +56,22 @@ data class LibraryIndex(
                 ArtistGroup(name, values.sortedWith { a, b -> collator.compare(a.album, b.album).takeIf { it != 0 } ?: albumOrder.compare(a, b) })
             }.sortedWith { a, b -> collator.compare(a.name, b.name) }
             val recentlyAdded = available.filter { it.dateAdded > 0 }.sortedByDescending { it.dateAdded }.take(20)
-            return LibraryIndex(available, tracks.filter { !it.available }, albums, artists, recentlyAdded)
+            return LibraryIndex(available, shown.filter { !it.available }, albums, artists, recentlyAdded, duplicates)
+        }
+
+        /** [tracks] in the chosen order; ties fall back to the title. Albums stay together, in disc and track order. */
+        fun sort(tracks: List<Track>, sort: TrackSort): List<Track> {
+            val collator = collator()
+            val byTitle = Comparator<Track> { a, b -> collator.compare(a.title, b.title) }
+            val byAlbum = Comparator<Track> { a, b -> collator.compare(a.album, b.album) }.thenBy(::albumKey).then(albumOrder)
+            val order = when (sort) {
+                TrackSort.Title -> byTitle
+                TrackSort.Artist -> Comparator<Track> { a, b -> collator.compare(a.artist, b.artist) }.then(byAlbum)
+                TrackSort.Album -> byAlbum
+                TrackSort.Recent -> compareByDescending<Track> { it.dateAdded }.then(byTitle)
+                TrackSort.Duration -> compareBy<Track> { it.durationMs }.then(byTitle)
+            }
+            return tracks.sortedWith(order)
         }
     }
 }

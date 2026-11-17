@@ -10,6 +10,7 @@ import be.raph.pulse.data.backup.BackupManager
 import be.raph.pulse.data.database.ListeningEvent
 import be.raph.pulse.data.database.MusicDatabase
 import be.raph.pulse.data.repository.MusicRepository
+import be.raph.pulse.feature.library.LibraryIndex
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -19,7 +20,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.atomic.AtomicInteger
 
-/** Rescans without writes, manual relinking and removal of unavailable tracks, on a real Room database. */
+/** Rescans without writes, manual relinking, duplicate merging and removal of unavailable tracks, on a real Room database. */
 @RunWith(AndroidJUnit4::class)
 class LibraryMaintenanceTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
@@ -100,6 +101,45 @@ class LibraryMaintenanceTest {
             BackupManager(restored, SettingsStore(context)).restore(ByteArrayInputStream(backup.toByteArray()))
             assertEquals(1, restored.musicDao().allEvents().size)
         } finally { db.close(); restored.close() }
+    }
+
+    @Test fun identicalCopiesAreMergedAutomaticallyWithoutLosingUserData() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(context, MusicDatabase::class.java).build()
+        try {
+            val source = Source()
+            source.items = source.items + source.items[0].copy(externalId = "3", contentUri = "content://test/3", scanStamp = "s3", dateAddedSeconds = 90)
+            val repository = MusicRepository(db, source)
+            repository.refresh()
+            val kept = repository.tracks.first().single { it.externalId == "1" }
+            val copy = repository.tracks.first().single { it.externalId == "3" }
+            // User data on both copies, as recorded before duplicates were merged.
+            repository.toggleFavorite(copy.trackId)
+            repository.savePlaylist("p", "Sélection")
+            repository.addToPlaylist("p", kept.trackId)
+            repository.addToPlaylist("p", copy.trackId)
+            repository.toggleMood(copy.trackId, Mood.Focus)
+            db.musicDao().saveEvent(ListeningEvent("e", copy.trackId, 10, 40_000, true))
+            repository.refresh()
+            assertEquals("The copy is still on the phone: its row stays", 3, repository.tracks.first().size)
+            assertEquals(listOf(kept.trackId), repository.favorites.first())
+            assertEquals(listOf(kept.trackId), repository.playlistTracks("p").first().map { it.trackId })
+            assertEquals(kept.trackId, repository.moods.first().single().trackId)
+            assertEquals(kept.trackId, repository.statistics.first().single().trackId)
+            val index = LibraryIndex.build(repository.tracks.first())
+            assertEquals(listOf("1", "2"), index.available.map { it.externalId }.sorted())
+            assertEquals(mapOf(copy.trackId to kept.trackId), index.duplicates)
+            // The kept file is deleted outside the app: its data follows the identical copy still present.
+            source.items = source.items.filter { it.externalId != "1" }
+            repository.refresh()
+            assertNull(db.musicDao().track(kept.trackId))
+            assertEquals(listOf(copy.trackId), repository.favorites.first())
+            assertEquals(listOf(copy.trackId), repository.playlistTracks("p").first().map { it.trackId })
+            assertEquals(copy.trackId, repository.moods.first().single().trackId)
+            assertEquals(copy.trackId, repository.statistics.first().single().trackId)
+            val after = LibraryIndex.build(repository.tracks.first())
+            assertTrue(after.unavailable.isEmpty())
+            assertTrue(after.duplicates.isEmpty())
+        } finally { db.close() }
     }
 
     @Test fun onlyUnavailableTracksCanBeRemoved() = runBlocking {

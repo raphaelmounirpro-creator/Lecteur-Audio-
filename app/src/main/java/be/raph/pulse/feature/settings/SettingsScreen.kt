@@ -78,6 +78,12 @@ fun SettingsScreen(music: MusicViewModel, model: SettingsViewModel, access: Libr
                     report.issues.take(30).forEach { Text("${it.name} : ${it.reason}", style = MaterialTheme.typography.bodySmall) }
                     if (report.issues.size > 30) Text("Seuls les 30 premiers problèmes sont affichés.")
                 }
+                if (index.duplicates.isNotEmpty()) {
+                    Text(
+                        "${countLabel(index.duplicates.size, "doublon retiré", "doublons retirés")} de la bibliothèque : fichiers identiques à un titre conservé. " +
+                            "Leurs favoris, playlists, humeurs et écoutes sont regroupés sur ce titre. Les fichiers restent sur le téléphone.",
+                    )
+                }
                 if (index.unavailable.isNotEmpty()) {
                     Text("${countLabel(index.unavailable.size, "titre indisponible conservé", "titres indisponibles conservés")}. Ils restent visibles dans Bibliothèque → Indisponibles.")
                     OutlinedButton(onClick = { confirmCleanup = true }, enabled = !scanning) { Text("Retirer les titres indisponibles") }

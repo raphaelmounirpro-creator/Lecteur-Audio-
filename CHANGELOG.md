@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 0.4.0 — 17 novembre 2026
+
+- Tri des titres et des favoris par titre, artiste, album, ajout récent ou durée, mémorisé entre deux lancements.
+- Doublons retirés automatiquement : les fichiers identiques (même empreinte SHA-256) n’apparaissent qu’une fois et leurs favoris, playlists, humeurs et écoutes sont regroupés sur la copie gardée. Aucun fichier audio n’est effacé ; aucune migration Room.
+
+Voir `docs/VALIDATION_0.4.md` pour les contrôles effectués et leurs limites.
+
 ## 0.3.2 — 12 novembre 2026
 
 - Bouton Précédent ajouté au mini-lecteur, à gauche de Lecture/Pause et Suivant. Il utilise la même commande que le lecteur plein écran : redémarrer le morceau après quelques secondes, sinon revenir au précédent.

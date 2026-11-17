@@ -7,6 +7,7 @@ import be.raph.pulse.PulseApplication
 import be.raph.pulse.core.model.Mood
 import be.raph.pulse.core.model.ScanProgress
 import be.raph.pulse.core.model.ScanResult
+import be.raph.pulse.core.model.TrackSort
 import be.raph.pulse.data.database.Track
 import be.raph.pulse.feature.library.LibraryIndex
 import be.raph.pulse.playback.PlayerController
@@ -22,6 +23,11 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
 
     val tracks = repository.tracks.stateIn(viewModelScope, sharing, emptyList())
     val library = repository.tracks.map(LibraryIndex::build).flowOn(Dispatchers.Default).stateIn(viewModelScope, sharing, LibraryIndex())
+    val trackSort = app.settings.trackSort.stateIn(viewModelScope, sharing, TrackSort.Title)
+
+    /** Present tracks in the chosen order, sorted off the main thread. */
+    val sortedTracks = combine(library, trackSort) { index, sort -> if (sort == TrackSort.Title) index.available else LibraryIndex.sort(index.available, sort) }
+        .flowOn(Dispatchers.Default).stateIn(viewModelScope, sharing, emptyList())
     val favorites = repository.favorites.map { it.toSet() }.stateIn(viewModelScope, sharing, emptySet())
     val playlists = repository.playlists.stateIn(viewModelScope, sharing, emptyList())
     val statistics = repository.statistics.stateIn(viewModelScope, sharing, emptyList())
@@ -41,7 +47,9 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, sharing, emptyList())
 
     val query = MutableStateFlow("")
-    val results = query.debounce(250).flatMapLatest(repository::search).stateIn(viewModelScope, sharing, emptyList())
+    val results = query.debounce(250).flatMapLatest(repository::search)
+        .combine(library) { rows, index -> if (index.duplicates.isEmpty()) rows else rows.filter { it.trackId !in index.duplicates } }
+        .stateIn(viewModelScope, sharing, emptyList())
     val selectedPlaylist = MutableStateFlow<String?>(null)
     val openAlbum = MutableStateFlow<String?>(null)
     val playlistTracks = selectedPlaylist.flatMapLatest { if (it == null) flowOf(emptyList()) else repository.playlistTracks(it) }.stateIn(viewModelScope, sharing, emptyList())
@@ -105,8 +113,10 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     fun remove(playlist: String, track: String) = action("Playlists") { repository.removeFromPlaylist(playlist, track) }
     fun move(playlist: String, track: String, delta: Int) = action("Playlists") { repository.moveInPlaylist(playlist, track, delta) }
     fun mood(id: String, mood: Mood) = action("Humeurs") { repository.toggleMood(id, mood) }
+    fun sortTracks(sort: TrackSort) = action("Tri") { app.settings.setTrackSort(sort) }
 
-    fun relinkCandidates(ghost: Track): List<Track> = repository.relinkCandidates(ghost, tracks.value)
+    /** Hidden identical copies are never offered: the visible copy carries the user data. */
+    fun relinkCandidates(ghost: Track): List<Track> = repository.relinkCandidates(ghost, library.value.available)
 
     fun relink(ghost: Track, target: Track) = action("Liaison") {
         repository.relink(ghost.trackId, target.trackId)

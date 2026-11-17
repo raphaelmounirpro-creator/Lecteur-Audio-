@@ -1,5 +1,6 @@
 package be.raph.pulse.feature.library
 
+import be.raph.pulse.core.model.TrackSort
 import be.raph.pulse.data.database.Track
 import org.junit.Assert.*
 import org.junit.Test
@@ -8,7 +9,52 @@ class LibraryIndexTest {
     private fun track(
         id: String, title: String = id, album: String = "Album", artist: String = "Artiste", albumArtist: String = "",
         disc: Int = 0, number: Int = 0, available: Boolean = true, added: Long = 0, artwork: String? = "art:$album", year: Int = 0,
-    ) = Track(id, "local", id, "content://$id", title, artist, album, 180_000, artwork, "hash-$id", available, "", number, disc, albumArtist, year, added)
+        duration: Long = 180_000, fingerprint: String = "hash-$id",
+    ) = Track(id, "local", id, "content://$id", title, artist, album, duration, artwork, fingerprint, available, "", number, disc, albumArtist, year, added)
+
+    @Test fun identicalCopiesAreShownOnce() {
+        val index = LibraryIndex.build(listOf(
+            track("original", title = "Été", added = 10, fingerprint = "same"),
+            track("copie", title = "Été", added = 20, fingerprint = "same"),
+            track("ancienne", title = "Été", added = 5, fingerprint = "same", available = false),
+            track("autre", title = "Été", fingerprint = "different"),
+        ))
+        assertEquals(listOf("autre", "original"), index.available.map { it.trackId }.sorted())
+        assertTrue(index.unavailable.isEmpty())
+        assertEquals(mapOf("copie" to "original", "ancienne" to "original"), index.duplicates)
+        assertEquals(2, index.albums.single().tracks.size)
+        assertEquals(2, index.artists.single().tracks.size)
+        assertEquals(listOf("original"), index.recentlyAdded.map { it.trackId })
+    }
+
+    @Test fun eachSortOrdersTheTracks() {
+        val tracks = listOf(
+            track("b2", title = "Zèbre", artist = "Bénabar", album = "Bouquet", number = 2, added = 30, duration = 200_000),
+            track("a1", title = "École", artist = "Arno", album = "Zinc", number = 1, added = 10, duration = 300_000),
+            track("b1", title = "avion", artist = "Bénabar", album = "Bouquet", number = 1, added = 20, duration = 100_000),
+        )
+        fun order(sort: TrackSort) = LibraryIndex.sort(tracks, sort).map { it.trackId }
+        assertEquals(listOf("b1", "a1", "b2"), order(TrackSort.Title))
+        assertEquals(listOf("a1", "b1", "b2"), order(TrackSort.Artist))
+        assertEquals(listOf("b1", "b2", "a1"), order(TrackSort.Album))
+        assertEquals(listOf("b2", "b1", "a1"), order(TrackSort.Recent))
+        assertEquals(listOf("b1", "b2", "a1"), order(TrackSort.Duration))
+    }
+
+    @Test fun albumSortKeepsSameNamedAlbumsApart() {
+        val tracks = listOf(
+            track("x2", artist = "X", album = "Best of", artwork = "art:x", number = 2),
+            track("y1", artist = "Y", album = "Best of", artwork = "art:y", number = 1),
+            track("x1", artist = "X", album = "Best of", artwork = "art:x", number = 1),
+        )
+        assertEquals(listOf("x1", "x2", "y1"), LibraryIndex.sort(tracks, TrackSort.Album).map { it.trackId })
+    }
+
+    @Test fun savedSortFallsBackToTitle() {
+        assertEquals(TrackSort.Recent, TrackSort.fromName("Recent"))
+        assertEquals(TrackSort.Title, TrackSort.fromName("inconnu"))
+        assertEquals(TrackSort.Title, TrackSort.fromName(null))
+    }
 
     @Test fun compilationWithAlbumArtistStaysOneAlbum() {
         val index = LibraryIndex.build(listOf(

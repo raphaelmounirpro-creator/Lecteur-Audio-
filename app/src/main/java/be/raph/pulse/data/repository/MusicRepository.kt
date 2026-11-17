@@ -69,6 +69,9 @@ class MusicRepository(private val db: MusicDatabase, private val source: MusicSo
                 write.searchChanges.map { it.trackId }.chunked(SQL_CHUNK).forEach { dao.deleteSearch(it) }
                 dao.insertSearch(write.searchChanges.map { TrackSearch(it.trackId, SearchText.document(it.title, it.artist, it.album)) })
             }
+            // Runs even when the scan wrote nothing: duplicates found earlier may still carry user data.
+            val discoveredIds = discovered.mapTo(HashSet()) { it.trackId }
+            mergeDuplicates(discovered + stored.filter { it.trackId !in discoveredIds }.map { it.copy(available = false) })
         }
         lastChangeToken = token
         scan
@@ -147,6 +150,27 @@ class MusicRepository(private val db: MusicDatabase, private val source: MusicSo
 
     suspend fun removeAllUnavailable(): Int = db.withTransaction { removeUnavailableRows(dao.unavailableIds()) }
 
+    /**
+     * Moves favorites, playlist entries, moods and listening history of identical copies to the kept copy
+     * ([DuplicateTracks]). Present copies stay in the database, hidden; identical unavailable rows are removed.
+     * Writes nothing when no redundant row carries user data. Never touches an audio file.
+     */
+    private suspend fun mergeDuplicates(current: List<Track>) {
+        val redundant = DuplicateTracks.plan(current)
+        if (redundant.isEmpty()) return
+        redundant.keys.toList().chunked(USER_DATA_CHUNK).flatMap { dao.idsWithUserData(it) }.forEach { from ->
+            val to = redundant.getValue(from)
+            if (dao.isFavorite(from)) dao.addFavorite(Favorite(to))
+            dao.movePlaylistEntries(from, to)
+            dao.moveMoods(from, to)
+            dao.moveEvents(from, to)
+            // Entries the kept copy already had were ignored by the moves: the duplicate's leftovers go.
+            listOf(from).let { dao.deleteFavorites(it); dao.deletePlaylistEntries(it); dao.deleteMoods(it) }
+        }
+        val unavailable = current.filter { !it.available && it.trackId in redundant }.map { it.trackId }
+        if (unavailable.isNotEmpty()) removeUnavailableRows(unavailable)
+    }
+
     private suspend fun removeUnavailableRows(ids: List<String>): Int {
         val unavailable = tracks(ids).filter { !it.available }.map { it.trackId }
         return unavailable.chunked(SQL_CHUNK).sumOf { chunk ->
@@ -162,5 +186,8 @@ class MusicRepository(private val db: MusicDatabase, private val source: MusicSo
     private companion object {
         /** Below SQLite's 999 bound-variable limit on older Android versions. */
         const val SQL_CHUNK = 900
+
+        /** [MusicDao.idsWithUserData] binds its list four times. */
+        const val USER_DATA_CHUNK = 200
     }
 }

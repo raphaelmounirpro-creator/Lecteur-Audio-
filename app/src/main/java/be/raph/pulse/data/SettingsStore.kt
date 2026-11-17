@@ -16,6 +16,9 @@ class SettingsStore(private val context: Context) {
     private val resumeKey = booleanPreferencesKey("restore_queue")
     val restoreQueue = context.settings.data.map { it[resumeKey] ?: true }
     suspend fun setRestoreQueue(enabled: Boolean) { context.settings.edit { it[resumeKey] = enabled } }
+    private val sortKey = stringPreferencesKey("track_sort")
+    val trackSort = context.settings.data.map { TrackSort.fromName(it[sortKey]) }
+    suspend fun setTrackSort(sort: TrackSort) { context.settings.edit { it[sortKey] = sort.name } }
     private val eqKey = stringPreferencesKey("equalizer")
     val equalizer = context.settings.data.map { preferences ->
         try { decodeEqualizer(preferences[eqKey] ?: "{}") } catch (_: Exception) { EqualizerSettings() }
