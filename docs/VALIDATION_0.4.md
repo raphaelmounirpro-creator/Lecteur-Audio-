@@ -15,7 +15,7 @@ Contrôles locaux de la version 0.4.0 debug : tri des titres et retrait automati
 | Tests instrumentés sur émulateur Android 11/API 30 | 17 tests, 0 échec, dont `identicalCopiesAreMergedAutomaticallyWithoutLosingUserData` |
 | Android Lint debug | 0 erreur, 17 avertissements, tous dans `build.gradle.kts`, le manifeste et le wrapper Gradle (inchangés depuis la 0.3.1) |
 | Version de l’APK | 0.4.0, code 6 (`aapt dump badging`) |
-| Certificat debug | Identique à la 0.3.0 debug publiée (SHA-256 `82236384…6032a24`, `apksigner`) |
+| Certificat debug de l’APK publié | Identique aux APK 0.3.1 et 0.3.2 publiés (SHA-256 `652f6eb5…e8af33`, `apksigner`) |
 | Mise à jour sur émulateur | APK installé par-dessus l’installation existante du 8 novembre (`install -r`), données conservées (titres indisponibles, journal de diagnostic du 10 novembre) |
 
 Le test instrumenté vérifie sur une base Room réelle : deux copies identiques, données sur la copie masquée et une playlist contenant les deux ; après analyse, favori, playlist (une seule entrée), humeur et écoute sont sur la copie gardée et la copie reste en base. Puis le fichier gardé disparaît : ses données passent sur la copie restante, la ligne indisponible est retirée et rien n’apparaît dans Indisponibles. Une analyse sans changement n’invalide toujours pas la table des titres.
@@ -32,7 +32,9 @@ Les fichiers de test ont presque tous la même durée et la même date d’ajout
 
 ## Signature et mise à jour
 
-L’APK 0.4.0 debug est signé avec la clé debug des versions 0.1.0 à 0.3.0. Les APK 0.3.1 et 0.3.2 ont été signés sur un autre poste avec une autre clé debug : **une installation 0.3.1 ou 0.3.2 ne peut pas être mise à jour directement**. Procédure : Paramètres → Tout sauvegarder, vérifier le fichier, désinstaller, installer la 0.4.0, importer la sauvegarde puis actualiser la musique. Aucun APK signé avec la clé de production n’est fourni pour la 0.4.0.
+Les contrôles ci-dessus ont été faits sur un premier poste, avec un APK signé par la clé debug des versions 0.1.0 à 0.3.0. Cet APK n’a pas été publié.
+
+L’APK publié dans la release v0.4.0 a été recompilé depuis le même code sur le poste des versions 0.3.1 et 0.3.2 : `assembleDebug` et `lintDebug` réussis (0 erreur, 18 avertissements). Sur ce poste, `testDebugUnitTest` ne démarre pas à cause du chemin utilisateur accentué ; les tests JVM de ce commit ont réussi sur la CI GitHub. Il est signé avec la clé debug des 0.3.1 et 0.3.2 : **mise à jour directe depuis la 0.3.1 ou la 0.3.2 ; une installation 0.3.0 ou plus ancienne ne peut pas être mise à jour directement**. Procédure : Paramètres → Tout sauvegarder, vérifier le fichier, désinstaller, installer la 0.4.0, importer la sauvegarde puis actualiser la musique. Aucun APK signé avec la clé de production n’est fourni pour la 0.4.0.
 
 ## Non vérifié
 

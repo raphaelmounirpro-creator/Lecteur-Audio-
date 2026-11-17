@@ -6,9 +6,9 @@
 
 **Nouveau en 0.4.0** : tri des titres (titre, artiste, album, ajout récent, durée) et retrait automatique des doublons identiques, sans effacer aucun fichier. Comprend l’égaliseur logiciel de la 0.3.1 et le bouton Précédent du mini-lecteur de la 0.3.2. Voir [la validation 0.4.0](docs/VALIDATION_0.4.md).
 
-La 0.4.0 a la même signature que la 0.3.0 debug publiée : mise à jour directe depuis la 0.3.0 ou une version plus ancienne, sans désinstallation.
+La 0.4.0 a la même signature que les APK debug 0.3.1 et 0.3.2 publiés : mise à jour directe depuis ces versions, sans désinstallation.
 
-**Attention : la signature de la 0.4.0 diffère de celle des APK 0.3.1 et 0.3.2. Android refuse une mise à jour directe depuis ces versions. Exportez d’abord une sauvegarde (Paramètres → Tout sauvegarder) et vérifiez le fichier, puis désinstallez, installez la 0.4.0 et importez la sauvegarde. Ne désinstallez jamais l’application contenant vos données avant d’avoir cette sauvegarde.** Cette version n’est pas non plus une mise à jour directe des APK signés pour la production. Voir [les précautions de changement de signature](docs/PRODUCTION.md).
+**Attention : la signature de la 0.4.0 diffère de celle des APK 0.3.0 et plus anciens. Android refuse une mise à jour directe depuis ces versions. Exportez d’abord une sauvegarde (Paramètres → Tout sauvegarder) et vérifiez le fichier, puis désinstallez, installez la 0.4.0 et importez la sauvegarde. Ne désinstallez jamais l’application contenant vos données avant d’avoir cette sauvegarde.** Cette version n’est pas non plus une mise à jour directe des APK signés pour la production. Voir [les précautions de changement de signature](docs/PRODUCTION.md).
 
 [Notes et fichiers de la version 0.4.0](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/tag/v0.4.0) · [Empreinte SHA-256](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.4.0/SHA256SUMS-0.4.0.txt)
 
