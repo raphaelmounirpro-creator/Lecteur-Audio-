@@ -1,20 +1,20 @@
 # Pulse Music
 
-Le code **0.4.0** (tri des titres, retrait automatique des doublons identiques) est validé localement mais pas encore publié : les liens ci-dessous restent ceux de la 0.3.2. Voir [la validation 0.4.0](docs/VALIDATION_0.4.md).
-
-**Nouveau en 0.3.2** : bouton Précédent dans le mini-lecteur, à gauche de Lecture/Pause et Suivant. Compilation `assembleDebug` et `lintDebug` réussies (0 erreur, 17 avertissements). Vérification manuelle sur émulateur Android 16 : Précédent passe du fichier de test B à A, Suivant revient à B. La suite complète de tests n’a pas été relancée pour cet ajout d’interface.
-
-## [Télécharger l’APK Android 0.3.2 — préversion debug](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.3.2/Pulse-Music-0.3.2-debug.apk)
+## [Télécharger l’APK Android 0.4.0 — préversion debug](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.4.0/Pulse-Music-0.4.0-debug.apk)
 
 **Android 8.0 minimum · Préversion de test · environ 15 Mo.** Le dépôt reste privé : connectez-vous à un compte GitHub autorisé pour télécharger les fichiers.
 
-La signature de la 0.3.2 est identique à celle de la 0.3.1 publiée : mise à jour directe possible depuis cet APK debug, sans désinstallation.
+**Nouveau en 0.4.0** : tri des titres (titre, artiste, album, ajout récent, durée) et retrait automatique des doublons identiques, sans effacer aucun fichier. Comprend l’égaliseur logiciel de la 0.3.1 et le bouton Précédent du mini-lecteur de la 0.3.2. Voir [la validation 0.4.0](docs/VALIDATION_0.4.md).
 
-**Attention : la signature de cet APK 0.3.2 diffère de celle du debug 0.3.0 publié. Android refuse une mise à jour directe sur cette installation. Ne désinstallez pas l’application contenant vos données avant d’avoir exporté et vérifié une sauvegarde depuis Paramètres.** Cette version n’est pas non plus une mise à jour directe des APK signés pour la production. Voir [les précautions de changement de signature](docs/PRODUCTION.md).
+La 0.4.0 a la même signature que la 0.3.0 debug publiée : mise à jour directe depuis la 0.3.0 ou une version plus ancienne, sans désinstallation.
 
-[Notes et fichiers de la version 0.3.2](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/tag/v0.3.2) · [Empreinte SHA-256](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.3.2/SHA256SUMS-0.3.2.txt)
+**Attention : la signature de la 0.4.0 diffère de celle des APK 0.3.1 et 0.3.2. Android refuse une mise à jour directe depuis ces versions. Exportez d’abord une sauvegarde (Paramètres → Tout sauvegarder) et vérifiez le fichier, puis désinstallez, installez la 0.4.0 et importez la sauvegarde. Ne désinstallez jamais l’application contenant vos données avant d’avoir cette sauvegarde.** Cette version n’est pas non plus une mise à jour directe des APK signés pour la production. Voir [les précautions de changement de signature](docs/PRODUCTION.md).
 
-Seul l’APK debug 0.3.2 est disponible dans cette release. Aucun APK 0.3.2 signé avec la clé de production historique n’est fourni.
+[Notes et fichiers de la version 0.4.0](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/tag/v0.4.0) · [Empreinte SHA-256](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.4.0/SHA256SUMS-0.4.0.txt)
+
+Seul l’APK debug 0.4.0 est disponible dans cette release. Aucun APK 0.4.0 signé avec la clé de production historique n’est fourni.
+
+**Nouveau en 0.3.2** : bouton Précédent dans le mini-lecteur, à gauche de Lecture/Pause et Suivant.
 
 **Nouveau en 0.3.1** : égaliseur logiciel et accès entre Recherche et Playlists. Voir [les vérifications et limites du correctif](docs/VALIDATION_0.3.1.md). L’écoute sur le téléphone ayant rencontré les coupures reste à confirmer.
 
