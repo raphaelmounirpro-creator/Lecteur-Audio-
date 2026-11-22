@@ -36,6 +36,7 @@ Captures natives avec fichiers de test : [égaliseur](docs/images/v02-equalizer.
 - Tri des titres et des favoris par titre, artiste, album, ajout récent ou durée (bouton **Trier** de la bibliothèque) ; le choix est mémorisé. « Tout lire » suit l’ordre choisi.
 - Doublons retirés automatiquement : un fichier identique à un autre n’apparaît qu’une fois, et ses favoris, playlists, humeurs et écoutes sont regroupés. Aucun fichier n’est effacé (voir ci-dessous).
 - Media3/ExoPlayer dans un service indépendant : lecture, pause, précédent (redémarre d’abord le titre), suivant, progression, aléatoire, répétition, file modifiable (toucher un titre le lit), notification et commandes système.
+- Dans « En écoute », touchez ou faites glisser le curseur sur le bord du vinyle pour changer de position. Le disque tourne pendant la lecture et respecte le réglage système des animations.
 - Minuterie de sommeil : 15, 30, 45 ou 60 minutes, ou fin du titre ; appliquée par le service, même écran verrouillé.
 - En cas d’erreur de lecture, « Réessayer » ou « Passer le titre », sans toucher aux favoris ni aux playlists.
 - Reprise de la file et de la position en pause, sans lecture automatique à l’ouverture.

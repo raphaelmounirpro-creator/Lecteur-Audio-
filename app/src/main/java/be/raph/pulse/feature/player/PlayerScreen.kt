@@ -33,25 +33,27 @@ fun PlayerScreen(model: MusicViewModel, state: PlayerState, allowed: Boolean) {
     val tracks by model.tracks.collectAsStateWithLifecycle()
     val favorites by model.favorites.collectAsStateWithLifecycle()
     val track = remember(tracks, state.trackId) { tracks.firstOrNull { it.trackId == state.trackId } }
-    val position by model.player.position.collectAsStateWithLifecycle()
     var timerDialog by remember { mutableStateOf(false) }
     if (state.trackId == null) {
         Box(Modifier.padding(24.dp)) { EmptyState("Choisissez votre prochain morceau", "Lancez la lecture depuis la bibliothèque.") }
         return
     }
-    // Read while drawing only: playback ticks redraw the arc without recomposing the screen.
-    val progress = { if (state.durationMs > 0) position.toFloat() / state.durationMs else 0f }
+    var preview by remember(state.trackId, state.durationMs) { mutableStateOf<Float?>(null) }
+    val player = model.player
+    val record: @Composable (Modifier) -> Unit = { modifier ->
+        PlayerRecord(track, state, player, allowed, { preview }, { preview = it }, modifier)
+    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 600.dp || maxWidth > maxHeight * 1.2f
         val compact = maxWidth > maxHeight
         val discSize = minOf(380.dp, maxHeight - 16.dp, (maxWidth - 72.dp) * .42f).coerceAtLeast(32.dp)
         Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            if (wide) Box(Modifier.weight(.42f).fillMaxHeight(), contentAlignment = Alignment.Center) { VinylDisc(track, Modifier.size(discSize), progress) }
+            if (wide) Box(Modifier.weight(.42f).fillMaxHeight(), contentAlignment = Alignment.Center) { record(Modifier.size(discSize)) }
             LazyColumn(Modifier.weight(.58f), contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (!wide) item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { VinylDisc(track, Modifier.widthIn(max = 280.dp).fillMaxWidth(), progress) } }
+                if (!wide) item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { record(Modifier.widthIn(max = 280.dp).fillMaxWidth()) } }
                 state.playbackError?.let { message -> item { PlaybackErrorBanner(message, model.player::retry, model.player::skipFailed) } }
                 item {
-                    Controls(state, model.player, allowed, compact, state.trackId in favorites, { state.trackId?.let(model::favorite) }) {
+                    Controls(state, player, allowed, compact, state.trackId in favorites, { state.trackId?.let(model::favorite) }, { preview }) {
                         SleepTimerChip(model.sleepTimer) { timerDialog = true }
                     }
                 }
@@ -67,11 +69,11 @@ fun PlayerScreen(model: MusicViewModel, state: PlayerState, allowed: Boolean) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Controls(state: PlayerState, player: PlayerController, allowed: Boolean, compact: Boolean, favorite: Boolean, toggleFavorite: () -> Unit, extra: @Composable () -> Unit) {
+private fun Controls(state: PlayerState, player: PlayerController, allowed: Boolean, compact: Boolean, favorite: Boolean, toggleFavorite: () -> Unit, preview: () -> Float?, extra: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 16.dp)) {
         Text(state.title, style = if (compact) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
         Text(state.artist, style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        PositionSlider(player, state.durationMs, allowed)
+        PlaybackTimes(player, state.durationMs, preview)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = player::previous, modifier = Modifier.size(56.dp), enabled = allowed && state.connected) { Icon(PreviousIcon, "Précédent") }
             Box(
@@ -103,25 +105,12 @@ private fun Controls(state: PlayerState, player: PlayerController, allowed: Bool
     }
 }
 
-/** Only this slider recomposes on playback ticks. */
 @Composable
-private fun PositionSlider(player: PlayerController, durationMs: Long, allowed: Boolean) {
+private fun PlaybackTimes(player: PlayerController, durationMs: Long, preview: () -> Float?) {
     val position by player.position.collectAsStateWithLifecycle()
-    var dragging by remember { mutableStateOf<Float?>(null) }
-    val max = durationMs.toFloat().coerceAtLeast(1f)
-    Column {
-        Slider(
-            dragging ?: position.toFloat().coerceIn(0f, max),
-            { dragging = it },
-            onValueChangeFinished = { dragging?.let { player.seek(it.toLong()) }; dragging = null },
-            valueRange = 0f..max,
-            enabled = allowed && durationMs > 0,
-            modifier = Modifier.semantics { contentDescription = "Position de lecture"; stateDescription = "${duration(position)} sur ${duration(durationMs)}" },
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(duration((dragging?.toLong()) ?: position))
-            Text(duration(durationMs))
-        }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(duration(preview()?.let { (it * durationMs).toLong() } ?: position))
+        Text(duration(durationMs))
     }
 }
 

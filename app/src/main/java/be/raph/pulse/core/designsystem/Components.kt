@@ -133,15 +133,13 @@ fun Artwork(uri: String?, modifier: Modifier = Modifier, audioUri: String? = nul
     }
 }
 
-/** [progress] is read while drawing, so playback ticks only redraw the arc. */
 @Composable
-fun VinylDisc(track: Track?, modifier: Modifier = Modifier, progress: (() -> Float)? = null) {
+fun VinylDisc(track: Track?, modifier: Modifier = Modifier) {
     Box(modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val radius = size.minDimension / 2
             drawCircle(Brush.sweepGradient(listOf(Color(0xFF302547), Color(0xFF111520), Color(0xFF554065), Color(0xFF111520), Color(0xFF302547))))
             for (ring in 1..13) drawCircle(Color.White.copy(alpha = .055f), radius * (.42f + ring * .037f), style = Stroke(1.dp.toPx()))
-            if (progress != null) drawArc(Color(0xFFE4C6FF), -210f, 240f * progress().coerceIn(0f, 1f), false, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
         }
         Artwork(track?.artworkUri, Modifier.fillMaxSize(.48f).clip(CircleShape), track?.contentUri?.takeIf { it.isNotBlank() }, track?.scanStamp.orEmpty())
         Box(Modifier.size(9.dp).clip(CircleShape).background(Color(0xFF141327)))
