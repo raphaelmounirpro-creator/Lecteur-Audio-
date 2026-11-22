@@ -155,7 +155,9 @@ class PlayerController(
     fun next() { controller?.seekToNextMediaItem() }
     fun seek(position: Long) { controller?.seekTo(position) }
     fun shuffle() { controller?.apply { shuffleModeEnabled = !shuffleModeEnabled } }
-    fun repeat() { controller?.apply { repeatMode = (repeatMode + 1) % 3 } }
+    fun toggleRepeat(@Player.RepeatMode mode: Int) {
+        controller?.apply { repeatMode = if (repeatMode == mode) Player.REPEAT_MODE_OFF else mode }
+    }
 
     fun jumpTo(index: Int) {
         controller?.apply {

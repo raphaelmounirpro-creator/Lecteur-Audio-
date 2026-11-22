@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.Player
 import be.raph.pulse.core.designsystem.*
 import be.raph.pulse.feature.MusicViewModel
 import be.raph.pulse.playback.PlayerController
@@ -99,7 +100,16 @@ private fun Controls(state: PlayerState, player: PlayerController, allowed: Bool
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(state.shuffle, onClick = player::shuffle, label = { Text("Aléatoire") })
-            FilterChip(state.repeat != 0, onClick = player::repeat, label = { Text(when (state.repeat) { 1 -> "Répéter le titre"; 2 -> "Répéter la file"; else -> "Sans répétition" }) })
+            FilterChip(
+                selected = state.repeat == Player.REPEAT_MODE_ALL,
+                onClick = { player.toggleRepeat(Player.REPEAT_MODE_ALL) },
+                label = { Text("Boucler la file") },
+            )
+            FilterChip(
+                selected = state.repeat == Player.REPEAT_MODE_ONE,
+                onClick = { player.toggleRepeat(Player.REPEAT_MODE_ONE) },
+                label = { Text("Boucler le titre") },
+            )
             extra()
         }
     }
