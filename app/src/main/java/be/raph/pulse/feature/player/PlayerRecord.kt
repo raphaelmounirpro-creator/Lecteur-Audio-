@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -14,6 +15,9 @@ import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.*
@@ -78,7 +82,6 @@ internal fun PlayerRecord(
     val updatePreview by rememberUpdatedState(setPreview)
     val seekTo by rememberUpdatedState(seek)
     val progressColor = MaterialTheme.colorScheme.primary
-    val railColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .26f)
     val interaction = if (canSeek) {
         Modifier.pointerInput(state.trackId, state.durationMs) {
             awaitEachGesture {
@@ -136,24 +139,64 @@ internal fun PlayerRecord(
         } else ProgressBarRangeInfo.Indeterminate
         if (canSeek) setProgress { seek(it); true }
     }.then(interaction)) {
-        VinylDisc(track, Modifier.fillMaxSize().graphicsLayer { rotationZ = rotation })
-        if (state.durationMs > 0) {
-            Canvas(Modifier.fillMaxSize()) {
-                val inset = RingInset.toPx()
-                val radius = size.minDimension / 2f - inset
-                if (radius <= 0f) return@Canvas
-                val fraction = progress()
-                drawCircle(railColor, radius, style = Stroke(2.dp.toPx()))
-                val angle = 360f * fraction
-                if (fraction > 0f) {
-                    drawArc(progressColor, -90f, angle, false, Offset(inset, inset),
-                        Size(radius * 2f, radius * 2f), style = Stroke(4.dp.toPx(), cap = StrokeCap.Round))
-                }
+        VinylDisc(
+            track,
+            Modifier.fillMaxSize().padding(8.dp).graphicsLayer { rotationZ = rotation },
+            noteSize = 38.dp,
+            polished = true,
+        )
+        Canvas(Modifier.fillMaxSize()) {
+            val inset = RingInset.toPx()
+            val radius = size.minDimension / 2f - inset
+            if (radius <= 0f) return@Canvas
+            val fraction = progress()
+            val rail = Brush.horizontalGradient(listOf(Color(0xFFBC78F4), Color(0xFF6DBAFA)))
+            drawCircle(rail, radius, alpha = .23f, style = Stroke(8.dp.toPx()))
+            drawCircle(rail, radius, alpha = .85f, style = Stroke(2.dp.toPx()))
+            val angle = 360f * fraction
+            if (fraction > 0f) {
+                drawArc(Color(0xFFF2E8FF), -90f, angle, false, Offset(inset, inset),
+                    Size(radius * 2f, radius * 2f), style = Stroke(4.dp.toPx(), cap = StrokeCap.Round))
+            }
+            if (state.durationMs > 0) {
                 val radians = Math.toRadians((angle - 90f).toDouble())
                 val marker = center + Offset(kotlin.math.cos(radians).toFloat(), kotlin.math.sin(radians).toFloat()) * radius
-                drawCircle(progressColor, 5.dp.toPx(), marker)
+                drawCircle(progressColor.copy(alpha = .3f), 8.dp.toPx(), marker)
+                drawCircle(Color(0xFFF6EEFF), 4.dp.toPx(), marker)
             }
         }
+        Tonearm(Modifier.fillMaxSize())
+    }
+}
+
+@Composable
+private fun Tonearm(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val unit = size.minDimension
+        val pivot = Offset(unit * .918f, unit * .14f)
+        val tip = Offset(unit * .744f, unit * .72f)
+        val arm = Path().apply {
+            moveTo(unit * .954f, unit * .074f)
+            lineTo(pivot.x, pivot.y)
+            cubicTo(unit * .885f, unit * .195f, unit * .854f, unit * .225f, unit * .846f, unit * .288f)
+            lineTo(unit * .815f, unit * .565f)
+            quadraticTo(unit * .809f, unit * .649f, tip.x, tip.y)
+        }
+        drawCircle(Color(0xB525263B), unit * .064f, pivot)
+        drawPath(arm, Color(0xA0111422), style = Stroke(5.dp.toPx(), cap = StrokeCap.Round))
+        drawPath(
+            arm,
+            Brush.horizontalGradient(listOf(Color(0xFF8594BA), Color(0xFFF2F2FC)), tip.x, unit * .954f),
+            style = Stroke(2.4.dp.toPx(), cap = StrokeCap.Round),
+        )
+        drawCircle(
+            Brush.radialGradient(listOf(Color(0xFFEEF2FF), Color(0xFF9B9EB8), Color(0xFF565977)), pivot - Offset(3.dp.toPx(), 3.dp.toPx()), unit * .052f),
+            unit * .042f,
+            pivot,
+        )
+        val stylus = tip - Offset(unit * .045f, -unit * .048f)
+        drawLine(Color(0xFF78809D), tip, stylus, 9.dp.toPx(), StrokeCap.Round)
+        drawLine(Color(0xFFD9DEEF), tip, stylus, 5.dp.toPx(), StrokeCap.Round)
     }
 }
 

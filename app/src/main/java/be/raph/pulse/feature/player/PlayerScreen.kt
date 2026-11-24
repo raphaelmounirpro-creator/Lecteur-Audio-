@@ -1,6 +1,7 @@
 package be.raph.pulse.feature.player
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,7 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -72,21 +76,28 @@ fun PlayerScreen(model: MusicViewModel, state: PlayerState, allowed: Boolean) {
 @Composable
 private fun Controls(state: PlayerState, player: PlayerController, allowed: Boolean, compact: Boolean, favorite: Boolean, toggleFavorite: () -> Unit, preview: () -> Float?, extra: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 16.dp)) {
-        Text(state.title, style = if (compact) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        Text(
+            state.title,
+            style = if (compact) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.semantics { heading() },
+        )
         Text(state.artist, style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         PlaybackTimes(player, state.durationMs, preview)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = player::previous, modifier = Modifier.size(56.dp), enabled = allowed && state.connected) { Icon(PreviousIcon, "Précédent") }
             Box(
                 Modifier.size(if (compact) 72.dp else 100.dp).clip(CircleShape)
-                    .background(Brush.sweepGradient(listOf(Color(0xFFB342F3), Color(0xFF6DADEB), Color(0xFFDDA6FF), Color(0xFFB342F3)))),
+                    .background(Brush.linearGradient(listOf(Color(0xFFF078B0), Color(0xFFA646EC), Color(0xFF579EF0)))),
                 contentAlignment = Alignment.Center,
             ) {
                 FilledIconButton(
                     onClick = player::toggle,
-                    modifier = Modifier.size(if (compact) 56.dp else 76.dp),
+                    modifier = Modifier.size(if (compact) 56.dp else 76.dp)
+                        .clip(CircleShape)
+                        .background(Brush.linearGradient(listOf(Color(0xFFEBA0CC), Color(0xFF8050D5), Color(0xFF669DE3)))),
                     enabled = allowed && state.connected,
-                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color.White, contentColor = Color(0xFF20152E)),
+                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color.Transparent, contentColor = Color.White),
                 ) { Icon(if (state.playing) PauseIcon else Icons.Default.PlayArrow, if (state.playing) "Pause" else "Lire", Modifier.size(36.dp)) }
             }
             IconButton(onClick = player::next, modifier = Modifier.size(56.dp), enabled = allowed && state.connected) { Icon(NextIcon, "Suivant") }
@@ -99,17 +110,21 @@ private fun Controls(state: PlayerState, player: PlayerController, allowed: Bool
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(state.shuffle, onClick = player::shuffle, label = { Text("Aléatoire") })
-            FilterChip(
-                selected = state.repeat == Player.REPEAT_MODE_ALL,
-                onClick = { player.toggleRepeat(Player.REPEAT_MODE_ALL) },
-                label = { Text("Boucler la file") },
-            )
-            FilterChip(
-                selected = state.repeat == Player.REPEAT_MODE_ONE,
-                onClick = { player.toggleRepeat(Player.REPEAT_MODE_ONE) },
-                label = { Text("Boucler le titre") },
-            )
+            OutlinedIconToggleButton(
+                checked = state.shuffle,
+                onCheckedChange = { player.shuffle() },
+                enabled = allowed && state.connected,
+            ) { Icon(ShuffleIcon, "Lecture aléatoire") }
+            OutlinedIconToggleButton(
+                checked = state.repeat == Player.REPEAT_MODE_ALL,
+                enabled = allowed && state.connected,
+                onCheckedChange = { player.toggleRepeat(Player.REPEAT_MODE_ALL) },
+            ) { Icon(RepeatIcon, "Boucler la file") }
+            OutlinedIconToggleButton(
+                checked = state.repeat == Player.REPEAT_MODE_ONE,
+                enabled = allowed && state.connected,
+                onCheckedChange = { player.toggleRepeat(Player.REPEAT_MODE_ONE) },
+            ) { Icon(RepeatOneIcon, "Boucler le titre") }
             extra()
         }
     }
@@ -118,8 +133,29 @@ private fun Controls(state: PlayerState, player: PlayerController, allowed: Bool
 @Composable
 private fun PlaybackTimes(player: PlayerController, durationMs: Long, preview: () -> Float?) {
     val position by player.position.collectAsStateWithLifecycle()
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(duration(preview()?.let { (it * durationMs).toLong() } ?: position))
+    val fraction = preview() ?: if (durationMs > 0) (position.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+    val elapsed = preview()?.let { (it * durationMs).toLong() } ?: position
+    val railColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .22f)
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(duration(elapsed))
+        Canvas(Modifier.weight(1f).height(3.dp)) {
+            val start = Offset(0f, center.y)
+            val end = Offset(size.width, center.y)
+            drawLine(railColor, start, end, strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+            if (fraction > 0f) {
+                drawLine(
+                    Brush.horizontalGradient(listOf(Color(0xFFD78AF6), Color(0xFF72BDF7))),
+                    start,
+                    Offset(size.width * fraction, center.y),
+                    strokeWidth = 3.dp.toPx(),
+                    cap = StrokeCap.Round,
+                )
+            }
+        }
         Text(duration(durationMs))
     }
 }

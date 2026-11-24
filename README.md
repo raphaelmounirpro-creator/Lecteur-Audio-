@@ -1,18 +1,20 @@
 # Pulse Music
 
-## [Télécharger l’APK Android 0.4.0 — préversion debug](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.4.0/Pulse-Music-0.4.0-debug.apk)
+## [Télécharger l’APK Android 0.4.1 — préversion debug](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.4.1/Pulse-Music-0.4.1-debug.apk)
 
 **Android 8.0 minimum · Préversion de test · environ 15 Mo.** Le dépôt reste privé : connectez-vous à un compte GitHub autorisé pour télécharger les fichiers.
 
+**Nouveau en 0.4.1** : vinyle à sillons fins avec bras de lecture, progression circulaire interactive et commandes directes pour répéter le titre ou la file.
+
 **Nouveau en 0.4.0** : tri des titres (titre, artiste, album, ajout récent, durée) et retrait automatique des doublons identiques, sans effacer aucun fichier. Comprend l’égaliseur logiciel de la 0.3.1 et le bouton Précédent du mini-lecteur de la 0.3.2. Voir [la validation 0.4.0](docs/VALIDATION_0.4.md).
 
-La 0.4.0 a la même signature que les APK debug 0.3.1 et 0.3.2 publiés : mise à jour directe depuis ces versions, sans désinstallation.
+La 0.4.1 a la même signature que les APK debug 0.4.0, 0.3.2 et 0.3.1 publiés. La mise à jour directe conserve les données.
 
-**Attention : la signature de la 0.4.0 diffère de celle des APK 0.3.0 et plus anciens. Android refuse une mise à jour directe depuis ces versions. Exportez d’abord une sauvegarde (Paramètres → Tout sauvegarder) et vérifiez le fichier, puis désinstallez, installez la 0.4.0 et importez la sauvegarde. Ne désinstallez jamais l’application contenant vos données avant d’avoir cette sauvegarde.** Cette version n’est pas non plus une mise à jour directe des APK signés pour la production. Voir [les précautions de changement de signature](docs/PRODUCTION.md).
+**Attention : la signature de la 0.4.1 diffère de celle des APK 0.3.0 et plus anciens. Android refuse une mise à jour directe depuis ces versions. Exportez d’abord une sauvegarde (Paramètres → Tout sauvegarder) et vérifiez le fichier, puis désinstallez, installez la 0.4.1 et importez la sauvegarde. Ne désinstallez jamais l’application contenant vos données avant d’avoir cette sauvegarde.** Cette version n’est pas non plus une mise à jour directe des APK signés pour la production. Voir [les précautions de changement de signature](docs/PRODUCTION.md).
 
-[Notes et fichiers de la version 0.4.0](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/tag/v0.4.0) · [Empreinte SHA-256](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.4.0/SHA256SUMS-0.4.0.txt)
+[Notes et fichiers de la version 0.4.1](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/tag/v0.4.1) · [Empreinte SHA-256](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.4.1/SHA256SUMS-0.4.1.txt)
 
-Seul l’APK debug 0.4.0 est disponible dans cette release. Aucun APK 0.4.0 signé avec la clé de production historique n’est fourni.
+Cette préversion fournit un APK debug.
 
 **Nouveau en 0.3.2** : bouton Précédent dans le mini-lecteur, à gauche de Lecture/Pause et Suivant.
 

@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 0.4.1 — 24 novembre 2026
+
+- Écran En écoute : vinyle noir, bras de lecture, progression circulaire et barre de progression.
+- Vinyle animé pendant la lecture, avec arrêt en pause et respect des réglages système d’animation.
+- Recherche par toucher ou glissement sur le cercle et commandes directes pour l’aléatoire, la répétition du titre et celle de la file.
+
 ## 0.4.0 — 17 novembre 2026
 
 - Tri des titres et des favoris par titre, artiste, album, ajout récent ou durée, mémorisé entre deux lancements.

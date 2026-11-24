@@ -20,6 +20,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -27,6 +28,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import be.raph.pulse.data.database.Track
 import be.raph.pulse.playback.PlayerController
@@ -124,25 +126,54 @@ private object ArtworkLoader {
 
 /** [reloadKey] retries a load (for example after permission is granted) without invalidating cached images. */
 @Composable
-fun Artwork(uri: String?, modifier: Modifier = Modifier, audioUri: String? = null, version: String = "", reloadKey: Any? = null) {
+fun Artwork(
+    uri: String?,
+    modifier: Modifier = Modifier,
+    audioUri: String? = null,
+    version: String = "",
+    reloadKey: Any? = null,
+    noteSize: Dp = 32.dp,
+) {
     val context = LocalContext.current
     val image by produceState<Bitmap?>(null, uri, audioUri, version, reloadKey) { value = ArtworkLoader.load(context, uri, audioUri, version) ?: value }
     Box(modifier.clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(Color(0xFF3D4B7A), Color(0xFF6D3786)))), contentAlignment = Alignment.Center) {
         image?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-            ?: Icon(NoteIcon, null, Modifier.size(32.dp), tint = Color.White.copy(alpha = .8f))
+            ?: Icon(NoteIcon, null, Modifier.size(noteSize), tint = Color.White.copy(alpha = .8f))
     }
 }
 
 @Composable
-fun VinylDisc(track: Track?, modifier: Modifier = Modifier) {
+fun VinylDisc(track: Track?, modifier: Modifier = Modifier, noteSize: Dp = 32.dp, polished: Boolean = false) {
     Box(modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
+        Spacer(Modifier.fillMaxSize().drawWithCache {
             val radius = size.minDimension / 2
-            drawCircle(Brush.sweepGradient(listOf(Color(0xFF302547), Color(0xFF111520), Color(0xFF554065), Color(0xFF111520), Color(0xFF302547))))
-            for (ring in 1..13) drawCircle(Color.White.copy(alpha = .055f), radius * (.42f + ring * .037f), style = Stroke(1.dp.toPx()))
+            val finish = if (polished) Brush.sweepGradient(
+                0f to Color(0xFF11121A), .14f to Color(0xFF353647), .23f to Color(0xFF11121A),
+                .54f to Color(0xFF12131A), .63f to Color(0xFF3D3D4A), .73f to Color(0xFF181923),
+                1f to Color(0xFF11121A),
+            ) else Brush.sweepGradient(listOf(Color(0xFF302547), Color(0xFF111520), Color(0xFF554065), Color(0xFF111520), Color(0xFF302547)))
+            val grooveCount = if (polished) 44 else 13
+            val grooveStroke = Stroke(if (polished) .65.dp.toPx() else 1.dp.toPx())
+            onDrawBehind {
+                drawCircle(finish, radius)
+                if (polished) drawCircle(Color(0xFF101017), radius * .51f)
+                for (ring in 1..grooveCount) {
+                    val grooveRadius = if (polished) .51f + ring * .0105f else .42f + ring * .037f
+                    val alpha = if (polished && ring % 5 == 0) .14f else .055f
+                    drawCircle(Color.White.copy(alpha = alpha), radius * grooveRadius, style = grooveStroke)
+                }
+            }
+        })
+        Box(Modifier.fillMaxSize(.48f).clip(CircleShape), contentAlignment = Alignment.Center) {
+            Artwork(
+                track?.artworkUri,
+                Modifier.matchParentSize(),
+                track?.contentUri?.takeIf { it.isNotBlank() },
+                track?.scanStamp.orEmpty(),
+                noteSize = noteSize,
+            )
+            Box(Modifier.size(9.dp).background(Color(0xFF141327), CircleShape))
         }
-        Artwork(track?.artworkUri, Modifier.fillMaxSize(.48f).clip(CircleShape), track?.contentUri?.takeIf { it.isNotBlank() }, track?.scanStamp.orEmpty())
-        Box(Modifier.size(9.dp).clip(CircleShape).background(Color(0xFF141327)))
     }
 }
 
