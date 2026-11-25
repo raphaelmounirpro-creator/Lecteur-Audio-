@@ -5,6 +5,7 @@ import be.raph.pulse.core.model.Mood
 import be.raph.pulse.core.model.SearchText
 import be.raph.pulse.data.SettingsStore
 import be.raph.pulse.data.database.*
+import be.raph.pulse.data.repository.M3U_SOURCE
 import kotlinx.coroutines.flow.first
 import org.json.JSONArray
 import org.json.JSONObject
@@ -24,7 +25,8 @@ class BackupManager(private val db: MusicDatabase, private val settings: Setting
             JSONObject().put("format", "PulseMusic").put("version", 1).put("playlistsOnly", playlistsOnly)
                 .put("tracks", JSONArray().apply { allTracks.filter { !playlistsOnly || it.trackId in ids }.forEach { track ->
                     put(JSONObject().put("id", track.trackId).put("source", track.sourceId).put("external", track.externalId)
-                        .put("title", track.title).put("artist", track.artist).put("album", track.album).put("duration", track.durationMs).put("fingerprint", track.fingerprint))
+                        .put("title", track.title).put("artist", track.artist).put("album", track.album).put("duration", track.durationMs).put("fingerprint", track.fingerprint)
+                        .apply { if (track.sourceId == M3U_SOURCE) put("playlistPath", track.mediaPath) })
                 } })
                 .put("playlists", JSONArray().apply { dao.allPlaylists().forEach { put(JSONObject().put("id", it.playlistId).put("name", it.name)) } })
                 .put("entries", JSONArray().apply { entries.forEach { put(JSONObject().put("playlist", it.playlistId).put("track", it.trackId).put("position", it.position)) } })
@@ -55,7 +57,16 @@ class BackupManager(private val db: MusicDatabase, private val settings: Setting
             (0 until array.length()).map { array.getJSONObject(it) }
         }
         fun JSONObject.text(key: String, max: Int = 2048): String = getString(key).also { require(it.length in 1..max) { "Champ de sauvegarde invalide : $key" } }
-        val tracks = rows("tracks", 100_000).map { row -> Track(row.text("id", 160), row.text("source", 160), row.text("external", 160), "", row.text("title"), row.text("artist"), row.text("album"), row.getLong("duration").also { require(it >= 0) }, null, row.text("fingerprint", 160), available = false) }
+        val tracks = rows("tracks", 100_000).map { row ->
+            val source = row.text("source", 160)
+            Track(
+                row.text("id", 160), source, row.text("external", 160), "",
+                row.text("title"), row.text("artist"), row.text("album"),
+                row.getLong("duration").also { require(it >= 0) }, null,
+                row.text("fingerprint", 160), available = false,
+                mediaPath = if (source == M3U_SOURCE) row.optString("playlistPath").take(4096) else "",
+            )
+        }
         require(tracks.map { it.trackId }.distinct().size == tracks.size)
         val trackIds = tracks.map { it.trackId }.toSet()
         val playlists = rows("playlists", 10_000).map { Playlist(it.text("id", 160), it.text("name", 200)) }

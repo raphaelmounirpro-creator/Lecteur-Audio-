@@ -23,6 +23,13 @@ data class Track(
     @ColumnInfo(defaultValue = "0") val year: Int = 0,
     /** Seconds since epoch, as reported by MediaStore. */
     @ColumnInfo(defaultValue = "0") val dateAdded: Long = 0,
+    @ColumnInfo(defaultValue = "''") val mediaPath: String = "",
+    @ColumnInfo(defaultValue = "''") val genre: String = "",
+    /** Cover stored by Pulse Music (see [be.raph.pulse.data.source.ArtworkStore]); [artworkUri] remains the MediaStore album link. */
+    val coverPath: String? = null,
+    @ColumnInfo(defaultValue = "''") val coverOrigin: String = "",
+    /** Version of the tag reader that filled the descriptive fields; older rows are read again without rehashing. */
+    @ColumnInfo(defaultValue = "0") val tagsVersion: Int = 0,
 )
 
 @Fts4(tokenizer = FtsOptions.TOKENIZER_UNICODE61)
@@ -30,7 +37,7 @@ data class Track(
 data class TrackSearch(val trackId: String, val text: String)
 
 @Entity
-data class MusicSourceEntity(@PrimaryKey val sourceId: String, val name: String)
+data class MusicSourceEntity(@PrimaryKey val sourceId: String, val name: String, val scanToken: String? = null)
 
 @Entity(primaryKeys = ["trackId", "mood"], foreignKeys = [ForeignKey(entity = Track::class, parentColumns = ["trackId"], childColumns = ["trackId"])])
 data class MoodTag(val trackId: String, val mood: String)
@@ -51,13 +58,16 @@ data class PlaylistTrack(val playlistId: String, val trackId: String, val positi
 @Entity(foreignKeys = [ForeignKey(entity = Track::class, parentColumns = ["trackId"], childColumns = ["trackId"])])
 data class Favorite(@PrimaryKey val trackId: String)
 
-@Entity(indices = [Index("trackId")])
+@Entity(indices = [Index("trackId"), Index("startedAt")])
 data class ListeningEvent(@PrimaryKey val eventId: String, val trackId: String, val startedAt: Long, val listenedMs: Long, val counted: Boolean)
 
 @Entity
 data class PlaybackSnapshot(@PrimaryKey val id: Int = 1, val queueJson: String, val index: Int, val positionMs: Long, val repeatMode: Int, val shuffle: Boolean)
 
 data class TrackStats(val trackId: String, val plays: Long, val listenedMs: Long, val lastPlayed: Long)
+
+private const val TRACK_STAT_COLUMNS = "SELECT trackId, SUM(CASE WHEN counted THEN 1 ELSE 0 END) AS plays, SUM(listenedMs) AS listenedMs, MAX(startedAt) AS lastPlayed"
+private const val TRACK_STAT_ORDER = "GROUP BY trackId ORDER BY plays DESC, lastPlayed DESC"
 
 @Dao
 interface MusicDao {
@@ -78,6 +88,9 @@ interface MusicDao {
 
     @Upsert
     suspend fun upsertSource(source: MusicSourceEntity)
+
+    @Query("SELECT scanToken FROM MusicSourceEntity WHERE sourceId = :sourceId")
+    suspend fun scanToken(sourceId: String): String?
 
     @Query("UPDATE Track SET available = 0 WHERE trackId IN (:ids)")
     suspend fun markUnavailable(ids: List<String>)
@@ -160,8 +173,11 @@ interface MusicDao {
     @Upsert
     suspend fun saveEvent(event: ListeningEvent)
 
-    @Query("SELECT trackId, SUM(CASE WHEN counted THEN 1 ELSE 0 END) AS plays, SUM(listenedMs) AS listenedMs, MAX(startedAt) AS lastPlayed FROM ListeningEvent GROUP BY trackId ORDER BY plays DESC, lastPlayed DESC")
+    @Query("$TRACK_STAT_COLUMNS FROM ListeningEvent $TRACK_STAT_ORDER")
     fun statistics(): Flow<List<TrackStats>>
+
+    @Query("$TRACK_STAT_COLUMNS FROM ListeningEvent INDEXED BY index_ListeningEvent_startedAt WHERE startedAt >= :since AND startedAt < :before $TRACK_STAT_ORDER")
+    fun statisticsBetween(since: Long, before: Long): Flow<List<TrackStats>>
 
     @Upsert
     suspend fun savePlayback(state: PlaybackSnapshot)
@@ -210,10 +226,11 @@ interface MusicDao {
 }
 
 @Database(
-    entities = [Track::class, TrackSearch::class, MusicSourceEntity::class, MoodTag::class, Playlist::class, PlaylistTrack::class, Favorite::class, ListeningEvent::class, PlaybackSnapshot::class],
-    version = 3,
+    entities = [Track::class, TrackSearch::class, MusicSourceEntity::class, MoodTag::class, Playlist::class, PlaylistTrack::class, Favorite::class, ListeningEvent::class, PlaybackSnapshot::class, MetadataOverride::class, MetadataLookup::class],
+    version = 5,
     exportSchema = true,
 )
 abstract class MusicDatabase : RoomDatabase() {
     abstract fun musicDao(): MusicDao
+    abstract fun metadataDao(): MetadataDao
 }

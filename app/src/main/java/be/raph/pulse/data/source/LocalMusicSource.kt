@@ -3,19 +3,32 @@ package be.raph.pulse.data.source
 import android.content.ContentUris
 import android.content.Context
 import android.database.Cursor
+import android.database.ContentObserver
 import android.media.MediaExtractor
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import androidx.core.net.toUri
 import be.raph.pulse.core.model.*
 import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.callbackFlow
 import java.io.IOException
 import java.security.MessageDigest
 
-class LocalMusicSource(private val context: Context) : MusicSource {
+class LocalMusicSource(private val context: Context, private val artwork: ArtworkStore = ArtworkStore(java.io.File(context.filesDir, "artwork"))) : MusicSource {
     override val sourceId = "local:mediastore"
     private val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+
+    fun changes() = callbackFlow {
+        val observer = object : ContentObserver(null) {
+            override fun onChange(selfChange: Boolean) { trySend(Unit) }
+        }
+        context.contentResolver.registerContentObserver(collection, true, observer)
+        trySend(Unit) // Check after registration, so no change goes unobserved between the two.
+        awaitClose { context.contentResolver.unregisterContentObserver(observer) }
+    }
 
     override suspend fun scan(): List<SourceTrack> = scan(emptyList()).tracks
 
@@ -23,7 +36,7 @@ class LocalMusicSource(private val context: Context) : MusicSource {
         if (Build.VERSION.SDK_INT < 30) return@withContext null
         try {
             val generations = MediaStore.getExternalVolumeNames(context).sorted()
-                .joinToString(",") { volume -> "$volume:${MediaStore.getGeneration(context, volume)}" }
+                .joinToString(",") { volume -> "$volume:${MediaStore.getVersion(context, volume)}:${MediaStore.getGeneration(context, volume)}" }
             "${MediaStore.getVersion(context)}|$generations"
         } catch (_: RuntimeException) {
             null // Unknown state: the caller performs a normal scan.
@@ -31,13 +44,18 @@ class LocalMusicSource(private val context: Context) : MusicSource {
     }
 
     override suspend fun scan(cached: List<CachedTrack>, progress: (ScanProgress) -> Unit): ScanResult = withContext(Dispatchers.IO) {
+        val permission = if (Build.VERSION.SDK_INT >= 33) android.Manifest.permission.READ_MEDIA_AUDIO
+            else android.Manifest.permission.READ_EXTERNAL_STORAGE
+        if (context.checkSelfPermission(permission) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            throw SecurityException("Music permission missing")
+        }
         val cache = cached.associateBy { it.externalId }
         val result = mutableListOf<SourceTrack>()
         val issues = mutableListOf<ScanIssue>()
         var reused = 0
         val modern = Build.VERSION.SDK_INT >= 30
-        val projection = mutableListOf("_id", "title", "artist", "album", "duration", "album_id", "_size", "date_modified", "_display_name", "track", "year", "date_added")
-        if (modern) projection += listOf("generation_modified", "album_artist", "disc_number")
+        val projection = mutableListOf("_id", "title", "artist", "album", "duration", "album_id", "_size", "date_modified", "_display_name", "track", "year", "date_added", "_data")
+        if (modern) projection += listOf("generation_modified", "album_artist", "disc_number", "genre")
         val cursor = context.contentResolver.query(collection, projection.toTypedArray(), "is_music != 0", null, "_id ASC")
             ?: throw IOException("La bibliothèque Android est inaccessible. Réessayez.")
         cursor.use {
@@ -76,21 +94,43 @@ class LocalMusicSource(private val context: Context) : MusicSource {
                     if (old == null || done % 50 == 0 || done == total) progress(ScanProgress(done, total))
                 }
                 val position = TrackNumbering.decode(it.getInt(columns.track), columns.disc?.let(it::getString))
+                val path = it.getString(columns.path).orEmpty()
+                val fileName = it.getString(columns.displayName) ?: path.substringAfterLast('/')
+                val indexed = TrackTags(
+                    title = it.getString(columns.title).orEmpty(),
+                    artist = it.getString(columns.artist).orEmpty(),
+                    album = it.getString(columns.album).orEmpty(),
+                    albumArtist = columns.albumArtist?.let(it::getString).orEmpty(),
+                    genre = columns.genre?.let(it::getString).orEmpty(),
+                    year = it.getInt(columns.year).coerceIn(0, 9999),
+                    trackNumber = position.track,
+                    discNumber = position.disc,
+                )
+                // Unchanged files keep the tags and cover read earlier: only new, modified or not yet read files are opened.
+                val readTags = old == null || old.tagsVersion < TAGS_VERSION
+                val embedded = if (readTags) readEmbedded(uri) else null
+                val tags = LocalTagRules.merge(embedded?.tags ?: TrackTags(), indexed, fileName)
+                val cover = if (readTags) resolveCover(hash, embedded?.picture, path) else null
                 result += SourceTrack(
                     externalId = id,
                     contentUri = uri.toString(),
-                    title = it.getString(columns.title)?.takeIf(String::isNotBlank) ?: UNKNOWN_TITLE,
-                    artist = it.getString(columns.artist).knownOr(UNKNOWN_ARTIST),
-                    album = it.getString(columns.album)?.takeIf(String::isNotBlank) ?: UNKNOWN_ALBUM,
-                    durationMs = it.getLong(columns.duration).coerceAtLeast(0),
+                    title = tags.title.ifBlank { UNKNOWN_TITLE },
+                    artist = tags.artist.ifBlank { UNKNOWN_ARTIST },
+                    album = tags.album.ifBlank { UNKNOWN_ALBUM },
+                    durationMs = it.getLong(columns.duration).takeIf { duration -> duration > 0 } ?: embedded?.durationMs ?: 0,
                     artworkUri = ContentUris.withAppendedId(ALBUM_ART, it.getLong(columns.albumId)).toString(),
                     fingerprint = hash,
                     scanStamp = stamp,
-                    trackNumber = position.track,
-                    discNumber = position.disc,
-                    albumArtist = columns.albumArtist?.let(it::getString).knownOr(""),
-                    year = it.getInt(columns.year).coerceIn(0, 9999),
+                    trackNumber = tags.trackNumber,
+                    discNumber = tags.discNumber,
+                    albumArtist = tags.albumArtist,
+                    year = tags.year,
                     dateAddedSeconds = it.getLong(columns.dateAdded).coerceAtLeast(0),
+                    mediaPath = path,
+                    genre = tags.genre,
+                    coverPath = cover?.first,
+                    coverOrigin = cover?.second.orEmpty(),
+                    tagsFresh = readTags,
                 )
             }
         }
@@ -109,13 +149,53 @@ class LocalMusicSource(private val context: Context) : MusicSource {
         val displayName = cursor.getColumnIndexOrThrow("_display_name")
         val track = cursor.getColumnIndexOrThrow("track")
         val year = cursor.getColumnIndexOrThrow("year")
+        val path = cursor.getColumnIndexOrThrow("_data")
         val dateAdded = cursor.getColumnIndexOrThrow("date_added")
         val generation = if (modern) cursor.getColumnIndexOrThrow("generation_modified") else -1
         val albumArtist = if (modern) cursor.getColumnIndexOrThrow("album_artist") else null
         val disc = if (modern) cursor.getColumnIndexOrThrow("disc_number") else null
+        val genre = if (modern) cursor.getColumnIndex("genre").takeIf { it >= 0 } else null
     }
 
-    private fun String?.knownOr(fallback: String) = this?.takeUnless { it.isBlank() || it == "<unknown>" } ?: fallback
+    private class Embedded(val tags: TrackTags, val picture: ByteArray?, val durationMs: Long?)
+
+    /** Tags and picture stored in the file (ID3, Vorbis comments, MP4), read by Android without decoding audio. */
+    private fun readEmbedded(uri: Uri): Embedded? {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(context, uri)
+            fun text(key: Int) = retriever.extractMetadata(key)?.trim().orEmpty()
+            Embedded(
+                TrackTags(
+                    title = text(MediaMetadataRetriever.METADATA_KEY_TITLE),
+                    artist = text(MediaMetadataRetriever.METADATA_KEY_ARTIST),
+                    album = text(MediaMetadataRetriever.METADATA_KEY_ALBUM),
+                    albumArtist = text(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST),
+                    genre = LocalTagRules.genre(text(MediaMetadataRetriever.METADATA_KEY_GENRE)),
+                    year = LocalTagRules.year(text(MediaMetadataRetriever.METADATA_KEY_YEAR)).takeIf { it > 0 }
+                        ?: LocalTagRules.year(text(MediaMetadataRetriever.METADATA_KEY_DATE)),
+                    trackNumber = LocalTagRules.number(text(MediaMetadataRetriever.METADATA_KEY_CD_TRACK_NUMBER)),
+                    discNumber = LocalTagRules.number(text(MediaMetadataRetriever.METADATA_KEY_DISC_NUMBER)),
+                ),
+                retriever.embeddedPicture?.takeIf { it.size <= ArtworkStore.MAX_INPUT },
+                text(MediaMetadataRetriever.METADATA_KEY_DURATION).toLongOrNull()?.takeIf { it > 0 },
+            )
+        } catch (_: Exception) {
+            null // MediaStore values and the file name remain.
+        } finally {
+            try { retriever.release() } catch (_: Exception) { }
+        }
+    }
+
+    /** Embedded picture first, then cover.jpg, folder.jpg, front.jpg… in the same folder. */
+    private fun resolveCover(fingerprint: String, picture: ByteArray?, audioPath: String): Pair<String, String>? = try {
+        picture?.let { artwork.save("embedded:$fingerprint", it) }?.let { it to CoverOrigin.EMBEDDED }
+            ?: audioPath.takeIf(String::isNotBlank)?.let(ArtworkStore::folderCover)
+                ?.let { file -> artwork.save("folder:${file.absolutePath}:${file.lastModified()}", file.readBytes()) }
+                ?.let { it to CoverOrigin.FOLDER }
+    } catch (_: Exception) {
+        null // Unreadable image or folder (Android 13+ only grants audio files): the generic cover is shown.
+    }
 
     private fun validateAudio(uri: Uri) {
         val extractor = MediaExtractor()

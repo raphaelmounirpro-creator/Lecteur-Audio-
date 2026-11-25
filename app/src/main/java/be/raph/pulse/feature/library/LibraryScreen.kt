@@ -178,7 +178,7 @@ private fun ArtistList(artists: List<ArtistGroup>, open: (String) -> Unit, heade
             ListItem(
                 headlineContent = { Text(artist.name) },
                 supportingContent = { Text(countLabel(artist.tracks.size, "titre", "titres")) },
-                leadingContent = { Artwork(artist.tracks.first().artworkUri, Modifier.size(56.dp), artist.tracks.first().contentUri, artist.tracks.first().scanStamp) },
+                leadingContent = { Artwork(artist.tracks.first().artworkUri, Modifier.size(56.dp), artist.tracks.first().contentUri, artist.tracks.first().scanStamp, coverPath = artist.tracks.first().coverPath) },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 modifier = Modifier.clickable(onClickLabel = "Ouvrir ${artist.name}") { open(artist.name) },
             )

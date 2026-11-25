@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
@@ -19,6 +20,26 @@ class SettingsStore(private val context: Context) {
     private val sortKey = stringPreferencesKey("track_sort")
     val trackSort = context.settings.data.map { TrackSort.fromName(it[sortKey]) }
     suspend fun setTrackSort(sort: TrackSort) { context.settings.edit { it[sortKey] = sort.name } }
+    private val excludedFoldersKey = stringSetPreferencesKey("excluded_music_folders")
+    val excludedFolders = context.settings.data.map { it[excludedFoldersKey].orEmpty() }
+    suspend fun setFolderExcluded(folder: String, excluded: Boolean) {
+        context.settings.edit { preferences ->
+            val current = preferences[excludedFoldersKey].orEmpty()
+            preferences[excludedFoldersKey] = if (excluded) current + folder else current - folder
+        }
+    }
+
+    // Online metadata is opt-in: nothing is sent until the user enables it or starts an analysis.
+    private val autoLookupKey = booleanPreferencesKey("metadata_auto_lookup")
+    private val autoCoversKey = booleanPreferencesKey("metadata_auto_covers")
+    private val wifiOnlyKey = booleanPreferencesKey("metadata_wifi_only")
+    val autoLookup = context.settings.data.map { it[autoLookupKey] ?: false }
+    val autoCovers = context.settings.data.map { it[autoCoversKey] ?: false }
+    val wifiOnly = context.settings.data.map { it[wifiOnlyKey] ?: true }
+    suspend fun setAutoLookup(enabled: Boolean) { context.settings.edit { it[autoLookupKey] = enabled } }
+    suspend fun setAutoCovers(enabled: Boolean) { context.settings.edit { it[autoCoversKey] = enabled } }
+    suspend fun setWifiOnly(enabled: Boolean) { context.settings.edit { it[wifiOnlyKey] = enabled } }
+
     private val eqKey = stringPreferencesKey("equalizer")
     val equalizer = context.settings.data.map { preferences ->
         try { decodeEqualizer(preferences[eqKey] ?: "{}") } catch (_: Exception) { EqualizerSettings() }

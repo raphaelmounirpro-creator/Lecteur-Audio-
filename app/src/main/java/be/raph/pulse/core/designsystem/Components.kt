@@ -75,8 +75,8 @@ private object ArtworkLoader {
     @OptIn(ExperimentalCoroutinesApi::class)
     private val loading = Dispatchers.IO.limitedParallelism(4)
 
-    suspend fun load(context: Context, artworkUri: String?, audioUri: String?, version: String): Bitmap? = withContext(loading) {
-        val key = "$artworkUri|$audioUri|$version"
+    suspend fun load(context: Context, artworkUri: String?, audioUri: String?, version: String, coverPath: String? = null): Bitmap? = withContext(loading) {
+        val key = "$coverPath|$artworkUri|$audioUri|$version"
         cache.get(key)?.let { return@withContext it }
         if (missing.get(key) == true) return@withContext null
         var denied = false
@@ -88,7 +88,8 @@ private object ArtworkLoader {
         } catch (_: Exception) {
             null
         }
-        val bitmap = (if (Build.VERSION.SDK_INT >= 29 && audioUri != null) attempt { context.contentResolver.loadThumbnail(audioUri.toUri(), Size(MAX_SIDE, MAX_SIDE), null) } else null)
+        val bitmap = coverPath?.let { path -> attempt { decodeStream(context, Uri.fromFile(java.io.File(path))) } }
+            ?: (if (Build.VERSION.SDK_INT >= 29 && audioUri != null) attempt { context.contentResolver.loadThumbnail(audioUri.toUri(), Size(MAX_SIDE, MAX_SIDE), null) } else null)
             ?: artworkUri?.let { uri -> attempt { decodeStream(context, uri.toUri()) } }
             ?: audioUri?.let { uri -> attempt { decodeEmbedded(context, uri.toUri()) } }
         if (bitmap != null) cache.put(key, bitmap) else if (!denied) missing.put(key, true)
@@ -133,9 +134,10 @@ fun Artwork(
     version: String = "",
     reloadKey: Any? = null,
     noteSize: Dp = 32.dp,
+    coverPath: String? = null,
 ) {
     val context = LocalContext.current
-    val image by produceState<Bitmap?>(null, uri, audioUri, version, reloadKey) { value = ArtworkLoader.load(context, uri, audioUri, version) ?: value }
+    val image by produceState<Bitmap?>(null, uri, audioUri, version, reloadKey, coverPath) { value = ArtworkLoader.load(context, uri, audioUri, version, coverPath) ?: value }
     Box(modifier.clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(Color(0xFF3D4B7A), Color(0xFF6D3786)))), contentAlignment = Alignment.Center) {
         image?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
             ?: Icon(NoteIcon, null, Modifier.size(noteSize), tint = Color.White.copy(alpha = .8f))
@@ -171,6 +173,7 @@ fun VinylDisc(track: Track?, modifier: Modifier = Modifier, noteSize: Dp = 32.dp
                 track?.contentUri?.takeIf { it.isNotBlank() },
                 track?.scanStamp.orEmpty(),
                 noteSize = noteSize,
+                coverPath = track?.coverPath,
             )
             Box(Modifier.size(9.dp).background(Color(0xFF141327), CircleShape))
         }
@@ -199,7 +202,7 @@ fun TrackRow(track: Track, favorite: Boolean, playing: Boolean, enabled: Boolean
                 .semantics { stateDescription = if (!track.available) "Fichier indisponible" else if (playing) "Titre sélectionné dans le lecteur" else "Disponible" },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Artwork(track.artworkUri, Modifier.size(52.dp), track.contentUri.takeIf { it.isNotBlank() }, track.scanStamp, reloadKey = enabled)
+            Artwork(track.artworkUri, Modifier.size(52.dp), track.contentUri.takeIf { it.isNotBlank() }, track.scanStamp, reloadKey = enabled, coverPath = track.coverPath)
             Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                 Text(track.title, maxLines = 2, overflow = TextOverflow.Ellipsis, color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium)
                 Text(if (track.available) track.artist else "Indisponible · ${track.artist}", maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)

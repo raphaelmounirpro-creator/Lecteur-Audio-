@@ -1,6 +1,8 @@
 package be.raph.pulse.feature.playlists
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -31,6 +33,15 @@ fun PlaylistsScreen(model: MusicViewModel, access: LibraryAccess, player: Player
     val favorites by model.favorites.collectAsStateWithLifecycle()
     val selected by model.selectedPlaylist.collectAsStateWithLifecycle()
     val tracks by model.playlistTracks.collectAsStateWithLifecycle()
+    val preview by model.m3uPreview.collectAsStateWithLifecycle()
+    val m3uBusy by model.m3uBusy.collectAsStateWithLifecycle()
+    var exportPlaylist by rememberSaveable { mutableStateOf<String?>(null) }
+    val openM3u = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(model::previewM3u) }
+    val saveM3u = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-mpegurl")) { uri ->
+        val id = exportPlaylist
+        exportPlaylist = null
+        if (uri != null && id != null) model.exportM3u(uri, id)
+    }
     var editing by remember { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
     var delete by remember { mutableStateOf(false) }
@@ -46,6 +57,10 @@ fun PlaylistsScreen(model: MusicViewModel, access: LibraryAccess, player: Player
                         Icon(Icons.Default.Add, null)
                         Text("Créer une playlist")
                     }
+                    OutlinedButton(onClick = { openM3u.launch(arrayOf("*/*")) }, enabled = !m3uBusy) {
+                        Text("Importer un M3U8")
+                    }
+                    if (m3uBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 } else {
                     Text(countLabel(tracks.size, "titre", "titres"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextButton(onClick = { model.selectedPlaylist.value = null }) { Text("Toutes les playlists") }
@@ -53,6 +68,11 @@ fun PlaylistsScreen(model: MusicViewModel, access: LibraryAccess, player: Player
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = { name = playlist.name; editing = true }) { Text("Renommer") }
                         TextButton(onClick = { delete = true }) { Text("Supprimer") }
+                        TextButton(onClick = {
+                            exportPlaylist = playlist.playlistId
+                            val fileName = playlist.name.replace('/', '_').replace('\\', '_').take(100)
+                            saveM3u.launch("$fileName.m3u8")
+                        }, enabled = !m3uBusy && tracks.isNotEmpty()) { Text("Exporter en M3U8") }
                     }
                 }
             }
@@ -79,6 +99,11 @@ fun PlaylistsScreen(model: MusicViewModel, access: LibraryAccess, player: Player
                     }
                 }
             }
+        }
+    }
+    preview?.let { matches ->
+        M3uImportDialog(matches, m3uBusy, { model.m3uPreview.value = null }) { title, choices ->
+            model.importM3u(title, matches, choices)
         }
     }
     if (editing) {

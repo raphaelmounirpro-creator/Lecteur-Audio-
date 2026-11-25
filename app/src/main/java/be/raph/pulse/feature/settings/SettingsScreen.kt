@@ -35,10 +35,12 @@ fun SettingsScreen(music: MusicViewModel, model: SettingsViewModel, access: Libr
     val index by music.library.collectAsStateWithLifecycle()
     var playlistsOnly by rememberSaveable { mutableStateOf(false) }
     var pendingImport by rememberSaveable { mutableStateOf<String?>(null) }
+    var showFolders by rememberSaveable { mutableStateOf(false) }
     var confirmCleanup by remember { mutableStateOf(false) }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> uri?.let { model.exportBackup(it, playlistsOnly) } }
     val restoreFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> pendingImport = uri?.toString() }
     val exportLog = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri -> uri?.let(model::exportDiagnostics) }
+    if (showFolders) ExcludedFoldersDialog(music) { showFolders = false }
     LaunchedEffect(Unit) { model.refreshDiagnostics() }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         item { Text("À votre mesure", style = MaterialTheme.typography.headlineMedium) }
@@ -71,6 +73,7 @@ fun SettingsScreen(music: MusicViewModel, model: SettingsViewModel, access: Libr
                     Button(onClick = { music.refresh() }, enabled = access.allowed && !scanning) { Text("Actualiser") }
                     OutlinedButton(onClick = { music.refresh(true) }, enabled = access.allowed && !scanning) { Text("Analyse complète") }
                 }
+                OutlinedButton(onClick = { showFolders = true }, enabled = access.allowed) { Text("Dossiers à exclure") }
                 if (access.allowed && scanning) ScanProgressIndicator(progress)
                 Text("L’analyse complète relit le contenu des fichiers. Elle est utile après un remplacement ou une modification non détectée par Android.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 scan?.let { report ->

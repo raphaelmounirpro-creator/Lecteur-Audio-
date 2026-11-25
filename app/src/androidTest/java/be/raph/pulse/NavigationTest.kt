@@ -43,6 +43,18 @@ class NavigationTest {
         compose.waitUntil(5000) { runBlocking { (compose.activity.application as PulseApplication).settings.equalizer.first().profiles.none { it.name == profileName } } }
     }
 
+    @Test fun statisticsPeriodsAreSelectableFromHome() {
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Vos écoutes"))
+        compose.onNodeWithText("Vos écoutes").performClick()
+        compose.onNodeWithText("Période · Tout l’historique").performClick()
+        compose.onNodeWithText("7 derniers jours").performClick()
+        compose.onNodeWithText("Période · 7 derniers jours").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Ce mois").performClick()
+        compose.onNodeWithText("Période · Ce mois").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Cette année").performClick()
+        compose.onNodeWithText("Période · Cette année").assertIsDisplayed()
+    }
+
     @Test fun searchPlaylistsSettingsAndBackRemainUsable() {
         compose.onNodeWithText("Recherche").performClick()
         compose.onNodeWithText("Titre, artiste ou album").performTextInput("inexistant-qa")
@@ -70,6 +82,7 @@ class NavigationTest {
         compose.onNode(hasText("Supprimer") and hasAnyAncestor(isDialog())).performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Créer une playlist").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Créer une playlist").assertIsDisplayed()
+        compose.onNodeWithText("Importer un M3U8").assertIsDisplayed()
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val directory = File(instrumentation.targetContext.getExternalFilesDir(null), "qa").apply { mkdirs() }
         instrumentation.uiAutomation.takeScreenshot().let { bitmap ->

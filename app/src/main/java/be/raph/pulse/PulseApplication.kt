@@ -9,6 +9,9 @@ import be.raph.pulse.data.database.ALL_MIGRATIONS
 import be.raph.pulse.data.database.MusicDatabase
 import be.raph.pulse.data.diagnostics.DiagnosticLog
 import be.raph.pulse.data.repository.MusicRepository
+import be.raph.pulse.data.metadata.MetadataRepository
+import be.raph.pulse.data.metadata.MusicBrainzClient
+import be.raph.pulse.data.source.ArtworkStore
 import be.raph.pulse.data.source.LocalMusicSource
 import be.raph.pulse.playback.AudioEffectsManager
 import be.raph.pulse.playback.SleepTimer
@@ -16,7 +19,12 @@ import java.io.File
 
 class PulseApplication : Application() {
     val database by lazy { Room.databaseBuilder(this, MusicDatabase::class.java, "pulse.db").addMigrations(*ALL_MIGRATIONS).build() }
-    val repository by lazy { MusicRepository(database, LocalMusicSource(this)) }
+    val artworkStore by lazy { ArtworkStore(File(filesDir, "artwork")) }
+    val localMusicSource by lazy { LocalMusicSource(this, artworkStore) }
+    val metadataRepository by lazy {
+        MetadataRepository(database, artworkStore, MusicBrainzClient("PulseMusic/${BuildConfig.VERSION_NAME} ( ${BuildConfig.METADATA_CONTACT} )"))
+    }
+    val repository by lazy { MusicRepository(database, localMusicSource) }
     val settings by lazy { SettingsStore(this) }
     val backup by lazy { BackupManager(database, settings) }
     val diagnostics by lazy { DiagnosticLog(File(filesDir, "diagnostics/diagnostics.log")) }

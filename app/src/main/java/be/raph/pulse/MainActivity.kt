@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import be.raph.pulse.core.designsystem.PulseTheme
@@ -48,15 +49,17 @@ class MainActivity : ComponentActivity() {
                 DisposableEffect(owner) {
                     val observer = LifecycleEventObserver { _, event ->
                         if (event == Lifecycle.Event.ON_RESUME) {
-                            val wasAllowed = allowed
                             allowed = granted()
                             if (allowed) deniedPermanently = false
-                            // A new grant forces a scan; otherwise only scan when Android reports a media change.
-                            if (allowed && !wasAllowed) model.refresh() else if (allowed) model.refreshIfChanged()
                         }
                     }
                     owner.lifecycle.addObserver(observer)
                     onDispose { owner.lifecycle.removeObserver(observer) }
+                }
+                LaunchedEffect(owner, allowed) {
+                    if (allowed) owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                        model.watchLibrary()
+                    }
                 }
                 PulseNavigation(model, settings, LibraryAccess(allowed, deniedPermanently, { launcher.launch(permission) }, ::openAppSettings))
             }

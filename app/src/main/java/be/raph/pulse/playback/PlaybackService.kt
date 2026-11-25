@@ -235,7 +235,7 @@ class PlaybackService : MediaSessionService() {
 fun mediaItem(track: Track): MediaItem = MediaItem.Builder().setMediaId(track.trackId).setUri(track.contentUri)
     .setMediaMetadata(
         MediaMetadata.Builder().setTitle(track.title).setArtist(track.artist).setAlbumTitle(track.album)
-            .setArtworkUri(track.artworkUri?.let(android.net.Uri::parse))
+            .setArtworkUri(track.coverPath?.let { android.net.Uri.fromFile(java.io.File(it)) } ?: track.artworkUri?.let(android.net.Uri::parse))
             .setTrackNumber(track.trackNumber.takeIf { it > 0 })
             .setDiscNumber(track.discNumber.takeIf { it > 0 })
             .setExtras(android.os.Bundle().apply { putLong("duration", track.durationMs) }).build(),

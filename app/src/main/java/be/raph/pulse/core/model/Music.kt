@@ -19,9 +19,29 @@ data class SourceTrack(
     val albumArtist: String = "",
     val year: Int = 0,
     val dateAddedSeconds: Long = 0,
+    val mediaPath: String = "",
+    val genre: String = "",
+    /** Cover file stored by Pulse Music, or null when none was found in the file or its folder. */
+    val coverPath: String? = null,
+    val coverOrigin: String = "",
+    /**
+     * False when the file did not change since the previous scan: its descriptive tags were not read again and
+     * the stored values (title, artist, album, genre, cover…) are kept.
+     */
+    val tagsFresh: Boolean = true,
 )
 
-data class CachedTrack(val externalId: String, val contentUri: String, val fingerprint: String, val scanStamp: String)
+object CoverOrigin {
+    const val EMBEDDED = "embedded"
+    const val FOLDER = "folder"
+    const val ONLINE = "online"
+    const val MANUAL = "manual"
+}
+
+data class CachedTrack(val externalId: String, val contentUri: String, val fingerprint: String, val scanStamp: String, val tagsVersion: Int = TAGS_VERSION)
+
+/** Raise when the tag reader changes, so the next scan reads the tags of every file again (fingerprints are kept). */
+const val TAGS_VERSION = 1
 data class ScanIssue(val name: String, val reason: String)
 data class ScanResult(val tracks: List<SourceTrack>, val issues: List<ScanIssue> = emptyList(), val reusedFingerprints: Int = 0)
 data class ScanProgress(val done: Int, val total: Int)

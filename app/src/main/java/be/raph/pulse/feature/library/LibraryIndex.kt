@@ -2,6 +2,7 @@ package be.raph.pulse.feature.library
 
 import be.raph.pulse.core.model.TrackSort
 import be.raph.pulse.data.database.Track
+import be.raph.pulse.data.database.isExcludedBy
 import be.raph.pulse.data.repository.DuplicateTracks
 import java.text.Collator
 import java.util.Locale
@@ -36,10 +37,10 @@ data class LibraryIndex(
 
         private fun collator() = Collator.getInstance(Locale.FRENCH).apply { strength = Collator.PRIMARY }
 
-        fun build(tracks: List<Track>): LibraryIndex {
+        fun build(tracks: List<Track>, excluded: Set<String> = emptySet()): LibraryIndex {
             val collator = collator()
             val duplicates = DuplicateTracks.plan(tracks)
-            val shown = if (duplicates.isEmpty()) tracks else tracks.filter { it.trackId !in duplicates }
+            val shown = tracks.filterNot { it.trackId in duplicates || it.isExcludedBy(excluded) }
             val available = shown.filter { it.available }.sortedWith { a, b -> collator.compare(a.title, b.title) }
             val albums = available.groupBy(::albumKey).map { (key, values) ->
                 val sorted = values.sortedWith(albumOrder)

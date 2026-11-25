@@ -21,6 +21,7 @@ import androidx.navigation.compose.*
 import be.raph.pulse.core.designsystem.*
 import be.raph.pulse.core.model.Mood
 import be.raph.pulse.data.database.Track
+import be.raph.pulse.data.repository.M3U_SOURCE
 import be.raph.pulse.feature.MusicViewModel
 import be.raph.pulse.feature.common.LibraryAccess
 import be.raph.pulse.feature.home.HomeScreen
@@ -231,11 +232,12 @@ private fun MoodPicker(track: Track, model: MusicViewModel, close: () -> Unit) {
     )
 }
 
-/** Candidates share title, artist and a close duration; the user always confirms the transfer. */
+/** The user confirms the transfer after reviewing the candidate file. */
 @Composable
 private fun RelinkDialog(ghost: Track, model: MusicViewModel, close: () -> Unit) {
-    val tracks by model.tracks.collectAsStateWithLifecycle()
-    val candidates = remember(ghost, tracks) { model.relinkCandidates(ghost) }
+    val library by model.library.collectAsStateWithLifecycle()
+    val imported = ghost.sourceId == M3U_SOURCE
+    val candidates = remember(ghost, library.available) { model.relinkCandidates(ghost) }
     var chosen by remember { mutableStateOf<Track?>(null) }
     val target = chosen
     if (target == null) {
@@ -246,8 +248,11 @@ private fun RelinkDialog(ghost: Track, model: MusicViewModel, close: () -> Unit)
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     item {
                         Text(
-                            if (candidates.isEmpty()) "Aucun fichier présent ne correspond : même titre, même artiste et durée proche (±2 s) sont nécessaires."
-                            else "Choisissez le fichier qui remplace ce titre. Ses favoris, playlists, humeurs et écoutes lui seront transférés.",
+                            when {
+                                candidates.isNotEmpty() -> "Choisissez le fichier qui remplace ce titre. Ses favoris, playlists, humeurs et écoutes lui seront transférés."
+                                imported -> "Aucun fichier présent ne correspond au chemin ou au nom de fichier de cette entrée M3U8."
+                                else -> "Aucun fichier présent ne correspond : même titre, même artiste et durée proche (±2 s) sont nécessaires."
+                            },
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -256,6 +261,7 @@ private fun RelinkDialog(ghost: Track, model: MusicViewModel, close: () -> Unit)
                             Column(Modifier.fillMaxWidth()) {
                                 Text(candidate.title)
                                 Text("${candidate.artist} · ${candidate.album} · ${duration(candidate.durationMs)}", style = MaterialTheme.typography.bodySmall)
+                                if (imported && candidate.mediaPath.isNotBlank()) Text(candidate.mediaPath, style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }

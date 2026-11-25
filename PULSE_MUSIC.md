@@ -443,7 +443,7 @@ La V1 n'a pas besoin d'effectuer de téléchargements réseau.
 ## 16. Sécurité et confidentialité
 
 - Aucun compte obligatoire.
-- Aucun accès réseau requis pour la V1.
+- Aucun accès réseau requis pour la V1. Exception facultative décidée par le propriétaire le 25/11/2026 : recherche de métadonnées et de pochettes via MusicBrainz et Cover Art Archive (gratuits, sans compte ni clé), à la demande ou par réglage explicite, limitée au titre, à l'artiste et à l'album. Toutes les autres fonctions restent hors ligne.
 - Aucune collecte de données personnelles.
 - Aucune clé secrète intégrée au code.
 - Aucune permission excessive.

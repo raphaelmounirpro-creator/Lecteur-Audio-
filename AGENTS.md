@@ -7,7 +7,7 @@ Le cahier des charges complet `PULSE_MUSIC.md` fait autorité. Toutes ses règle
 - Projet 100 % gratuit : aucun abonnement, publicité, achat intégré, API payante, quota payant, cloud imposé ou collecte de données personnelles.
 - Vérifier licences et conditions des dépendances avant intégration ; documenter les notices nécessaires. Aucun service payant ajouté automatiquement.
 - Android natif : Kotlin, Compose, Material 3, Media3/ExoPlayer, MediaSessionService, Room, MediaStore, Coroutines/Flow, DataStore, Navigation Compose, Gradle Kotlin DSL.
-- V1 locale, hors ligne, sans compte ni réseau. NAS/OpenSubsonic ultérieurement, sans faux serveur ni données fictives.
+- V1 locale, utilisable entièrement hors ligne, sans compte. Seule exception réseau autorisée (décision du propriétaire, 25/11/2026) : recherche facultative de métadonnées et pochettes via MusicBrainz/Cover Art Archive, gratuits et sans clé, déclenchée par l'utilisateur ou un réglage explicite, n'envoyant que titre/artiste/album, jamais requise pour la lecture. NAS/OpenSubsonic ultérieurement, sans faux serveur ni données fictives.
 - MVVM avec Repository, un module Android, responsabilités séparées. KISS, SOLID utile, noms explicites, fonctions ciblées, erreurs explicites, pas de code mort ni abstractions superflues.
 - Identités internes stables distinctes des identifiants MediaStore et des URI. Ne jamais fusionner sur un titre seul. Conserver les références aux morceaux temporairement indisponibles.
 - Service audio indépendant des écrans, une seule instance du lecteur et une seule source de vérité. Navigation sans interruption audio, focus audio et commandes système gérés.

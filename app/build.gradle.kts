@@ -11,9 +11,12 @@ android {
         applicationId = "be.raph.pulse"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.4.1"
+        versionCode = 8
+        versionName = "0.5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Contact sent in the User-Agent of MusicBrainz requests, as its rules require (project page, never a personal address).
+        val metadataContact = (project.findProperty("pulse.metadataContact") as String?) ?: "https://github.com/raphaelmounirpro-creator/Lecteur-Audio-"
+        buildConfigField("String", "METADATA_CONTACT", "\"$metadataContact\"")
     }
     buildFeatures { compose = true; buildConfig = true }
     signingConfigs.getByName("debug") {
@@ -65,7 +68,9 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("androidx.media3:media3-exoplayer:1.8.0")
     implementation("androidx.media3:media3-session:1.8.0")
+    implementation("androidx.work:work-runtime-ktx:2.10.3")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.room:room-testing:2.7.2")

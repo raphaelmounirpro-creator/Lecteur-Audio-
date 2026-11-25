@@ -2,6 +2,8 @@
 
 Le NAS/OpenSubsonic est **reporté** : aucune évolution réseau n’est prévue pour le moment. Les priorités ci-dessous restent locales, hors ligne et gratuites.
 
+Depuis cette relecture, l’application a intégré le jeton MediaStore persistant, l’actualisation au premier plan, les exclusions de dossiers, le M3U8 et les périodes de statistiques. La [feuille de route](ROADMAP.md) indique leur état actuel.
+
 ## Version 0.3.0 — corrections issues de l’analyse du code
 
 Statut : **réalisé dans la version 0.3.0**, sauf mention contraire. Les contrôles exécutés figurent dans [VALIDATION_0.3.md](VALIDATION_0.3.md).

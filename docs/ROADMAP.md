@@ -23,9 +23,28 @@ Les contrôles réels figurent dans [VALIDATION_0.3.md](VALIDATION_0.3.md).
 
 Android 13 et Android 15/16 : permissions, Bluetooth, appels, casque, verrouillage, batterie, TalkBack, minuterie et égaliseur selon les sorties audio. Le journal de diagnostic exportable aide à rapporter les problèmes. Effectuer la sauvegarde portable de la clé de production ; le propriétaire choisit et conserve son mot de passe de récupération.
 
-## Améliorations musicales
+## Améliorations musicales réalisées localement
 
-Voir [AMELIORATIONS.md](AMELIORATIONS.md) : M3U8, règles de mix explicables, filtres de collection, empreinte du flux audio indépendante des tags, réglages audio plus fins et actions dans la notification.
+- Jeton MediaStore conservé après redémarrage et actualisation lorsque la bibliothèque change au premier plan.
+- Import/export M3U8 avec aperçu, rapprochement manuel et conservation des entrées indisponibles.
+- Exclusion réversible de dossiers dans la collection et la recherche.
+- Statistiques sur sept jours, sur le mois ou l’année civile en cours, ou sur tout l’historique.
+
+### Mesures sur émulateur Android 11
+
+Les mesures utilisent la version debug et des données synthétiques. Les valeurs à chaud sont des médianes de sept exécutions.
+
+| Contrôle | Résultat |
+| --- | --- |
+| Collection inchangée de 10 000 titres | 202 ms pour une analyse inchangée, 0,52 ms pour le contrôle du jeton à chaud et 5,65 ms après réouverture de Room. |
+| Période de 100 événements sur un historique de 100 000 | 50,7 ms avant l’index de date, 2,1 ms avec l’index. |
+| Agrégation des 100 000 événements | 48,5 ms sur la version avec l’index de date. |
+
+Le test de collection mesure la couche dépôt et Room avec une source simulée. Un autre test valide les notifications MediaStore avec l’ajout puis la suppression d’un vrai fichier WAV. Ces résultats justifient l’index de date pour les périodes courtes. Les empreintes restent séquentielles et l’historique complet conserve son agrégation à la demande.
+
+## Améliorations musicales suivantes
+
+Voir [AMELIORATIONS.md](AMELIORATIONS.md) : règles de mix explicables, durée minimale facultative, empreinte du flux audio indépendante des tags, réglages audio plus fins et actions dans la notification.
 
 ## Évolution NAS — reportée
 

@@ -17,7 +17,7 @@ internal fun planLibraryWrite(stored: List<Track>, discovered: List<Track>): Lib
     val discoveredIds = discovered.mapTo(HashSet()) { it.trackId }
     val upserts = discovered.filter { storedById[it.trackId] != it }
     val searchChanges = upserts.filter { track ->
-        storedById[track.trackId]?.let { old -> old.title != track.title || old.artist != track.artist || old.album != track.album } ?: true
+        storedById[track.trackId]?.let { old -> old.searchDocument() != track.searchDocument() } ?: true
     }
     val lost = stored.filter { it.available && it.trackId !in discoveredIds }.map { it.trackId }
     return LibraryWrite(upserts, searchChanges, lost)
@@ -25,55 +25,58 @@ internal fun planLibraryWrite(stored: List<Track>, discovered: List<Track>): Lib
 
 class MusicRepository(private val db: MusicDatabase, private val source: MusicSource) {
     private val dao = db.musicDao()
+    private val metadata = db.metadataDao()
     private val scanMutex = Mutex()
-    private var lastChangeToken: String? = null
     val tracks = dao.observeTracks()
     val favorites = dao.favorites()
     val playlists = dao.playlists()
     val statistics = dao.statistics()
+    fun statisticsBetween(since: Long, before: Long) =
+        if (since == 0L && before == Long.MAX_VALUE) statistics else dao.statisticsBetween(since, before)
     val moods = dao.moods()
 
     suspend fun toggleMood(id: String, mood: Mood) = db.withTransaction {
         if (dao.hasMood(id, mood.label)) dao.removeMood(id, mood.label) else dao.addMood(MoodTag(id, mood.label))
     }
 
-    /** False only when the source proves nothing changed since the last scan of this process. */
-    suspend fun needsRefresh(): Boolean {
-        val token = source.changeToken() ?: return true
-        return token != scanMutex.withLock { lastChangeToken }
-    }
+    suspend fun refresh(full: Boolean = false, progress: (ScanProgress) -> Unit = {}): ScanResult =
+        checkNotNull(scan(full, false, progress))
 
-    suspend fun refresh(full: Boolean = false, progress: (ScanProgress) -> Unit = {}): ScanResult = scanMutex.withLock {
+    suspend fun refreshIfChanged(progress: (ScanProgress) -> Unit): ScanResult? = scan(false, true, progress)
+
+    private suspend fun scan(full: Boolean, onlyIfChanged: Boolean, progress: (ScanProgress) -> Unit): ScanResult? = scanMutex.withLock {
         val token = source.changeToken()
-        val cached = if (full) emptyList() else dao.sourceTracks(source.sourceId).map { CachedTrack(it.externalId, it.contentUri, it.fingerprint, it.scanStamp) }
+        val previousToken = dao.scanToken(source.sourceId)
+        if (onlyIfChanged && token != null && token == previousToken) return@withLock null
+        val cached = if (full) emptyList() else dao.sourceTracks(source.sourceId).map { CachedTrack(it.externalId, it.contentUri, it.fingerprint, it.scanStamp, it.tagsVersion) }
         val scan = source.scan(cached, progress) // Never mark unavailable if permission/query fails.
         db.withTransaction {
             val stored = dao.sourceTracks(source.sourceId)
+            val storedById = stored.associateBy { it.trackId }
             val previous = stored.map { IdentityCandidate(it.trackId, it.externalId, it.fingerprint) }.groupBy { it.fingerprint }
             val claimed = mutableSetOf<String>()
-            val discovered = scan.tracks.map {
+            val matched = scan.tracks.map {
                 val id = TrackIdentity.match(it, previous[it.fingerprint].orEmpty(), claimed) ?: UUID.randomUUID().toString()
                 claimed += id
-                Track(
-                    trackId = id, sourceId = source.sourceId, externalId = it.externalId, contentUri = it.contentUri,
-                    title = it.title, artist = it.artist, album = it.album, durationMs = it.durationMs, artworkUri = it.artworkUri,
-                    fingerprint = it.fingerprint, scanStamp = it.scanStamp, trackNumber = it.trackNumber, discNumber = it.discNumber,
-                    albumArtist = it.albumArtist, year = it.year, dateAdded = it.dateAddedSeconds,
-                )
+                id to it
             }
+            val overrides = matched.map { it.first }.chunked(SQL_CHUNK).flatMap { metadata.overrides(it) }.associateBy { it.trackId }
+            val discovered = matched.map { (id, found) -> libraryTrack(id, source.sourceId, found, storedById[id], overrides[id]) }
             val write = planLibraryWrite(stored, discovered)
+            val savedToken = token.takeIf { scan.issues.isEmpty() }
+            if (savedToken != previousToken || !write.isEmpty) {
+                dao.upsertSource(MusicSourceEntity(source.sourceId, "Musique du téléphone", savedToken))
+            }
             if (!write.isEmpty) {
-                dao.upsertSource(MusicSourceEntity(source.sourceId, "Musique du téléphone"))
                 write.lost.chunked(SQL_CHUNK).forEach { dao.markUnavailable(it) }
                 dao.upsertTracks(write.upserts)
                 write.searchChanges.map { it.trackId }.chunked(SQL_CHUNK).forEach { dao.deleteSearch(it) }
-                dao.insertSearch(write.searchChanges.map { TrackSearch(it.trackId, SearchText.document(it.title, it.artist, it.album)) })
+                dao.insertSearch(write.searchChanges.map { TrackSearch(it.trackId, it.searchDocument()) })
             }
             // Runs even when the scan wrote nothing: duplicates found earlier may still carry user data.
             val discoveredIds = discovered.mapTo(HashSet()) { it.trackId }
             mergeDuplicates(discovered + stored.filter { it.trackId !in discoveredIds }.map { it.copy(available = false) })
         }
-        lastChangeToken = token
         scan
     }
 
@@ -83,6 +86,32 @@ class MusicRepository(private val db: MusicDatabase, private val source: MusicSo
     }
 
     fun playlistTracks(id: String) = dao.playlistTracks(id)
+
+    suspend fun previewM3u(entries: List<M3uEntry>): List<M3uMatch> = matchM3u(entries, dao.allTracks())
+
+    suspend fun importM3u(name: String, matches: List<M3uMatch>, choices: Map<Int, String>) = db.withTransaction {
+        require(name.isNotBlank() && name.length <= 200)
+        val playlistId = UUID.randomUUID().toString()
+        val chosenIds = matches.mapIndexedNotNull { index, match -> choices[index] ?: match.automatic?.trackId }
+        val currentById = tracks(chosenIds).associateBy { it.trackId }
+        val selected = matches.mapIndexed { index, match ->
+            val id = choices[index] ?: match.automatic?.trackId
+            if (id == null) return@mapIndexed match.entry.asUnavailableTrack()
+            val candidate = requireNotNull(match.candidates.firstOrNull { it.trackId == id })
+            val current = currentById[id]
+            require(current != null && current.available && current.fingerprint == candidate.fingerprint &&
+                current.mediaPath == candidate.mediaPath && current.contentUri == candidate.contentUri) { "La bibliothèque a changé. Ouvrez de nouveau le fichier M3U8." }
+            current
+        }.distinctBy { it.trackId }
+        val unavailable = selected.filterNot(Track::available)
+        if (unavailable.isNotEmpty()) {
+            dao.upsertSource(MusicSourceEntity(M3U_SOURCE, "Import M3U8"))
+            dao.upsertTracks(unavailable)
+        }
+        dao.savePlaylist(Playlist(playlistId, name.trim()))
+        dao.saveEntries(selected.mapIndexed { index, track -> PlaylistTrack(playlistId, track.trackId, index) })
+        playlistId
+    }
 
     suspend fun tracks(ids: List<String>): List<Track> = ids.distinct().chunked(SQL_CHUNK).flatMap { dao.tracks(it) }
 
@@ -127,6 +156,7 @@ class MusicRepository(private val db: MusicDatabase, private val source: MusicSo
     /** Candidates the user may confirm for an unavailable track; never applied automatically. */
     fun relinkCandidates(ghost: Track, library: List<Track>): List<Track> {
         if (ghost.available) return emptyList()
+        if (ghost.sourceId == M3U_SOURCE) return matchM3u(listOf(M3uEntry(ghost.mediaPath, ghost.title, ghost.durationMs)), library).single().candidates
         return library.filter {
             it.available && it.trackId != ghost.trackId &&
                 RelinkRule.matches(ghost.title, ghost.artist, ghost.durationMs, it.title, it.artist, it.durationMs)
@@ -138,7 +168,7 @@ class MusicRepository(private val db: MusicDatabase, private val source: MusicSo
         val ghost = requireNotNull(dao.track(ghostId)) { "Morceau introuvable" }
         val target = requireNotNull(dao.track(targetId)) { "Fichier cible introuvable" }
         require(!ghost.available && target.available && ghost.trackId != target.trackId) { "Liaison impossible" }
-        require(RelinkRule.matches(ghost.title, ghost.artist, ghost.durationMs, target.title, target.artist, target.durationMs)) { "Les fichiers ne correspondent pas" }
+        require(relinkCandidates(ghost, listOf(target)).isNotEmpty()) { "Les fichiers ne correspondent pas" }
         if (dao.isFavorite(ghostId)) dao.addFavorite(Favorite(targetId))
         dao.movePlaylistEntries(ghostId, targetId)
         dao.moveMoods(ghostId, targetId)
@@ -179,6 +209,8 @@ class MusicRepository(private val db: MusicDatabase, private val source: MusicSo
             dao.deleteFavorites(chunk)
             dao.deleteEvents(chunk) // Keeps backups importable: no event may reference a missing track.
             dao.deleteSearch(chunk)
+            metadata.deleteLookups(chunk)
+            metadata.deleteOverrides(chunk)
             dao.deleteUnavailableTracks(chunk)
         }
     }

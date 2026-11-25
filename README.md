@@ -76,6 +76,16 @@ Au retour dans l’application, l’analyse est sautée si Android (11 et plus) 
 
 Les pochettes sont chargées en parallèle hors du thread principal (`loadThumbnail` sur Android 10+), échantillonnées à 512 px maximum et mises en cache en mémoire (16 Mo). Les images intégrées au fichier servent de repli. Les fichiers audio ne sont jamais effacés par l’application.
 
+## Bibliothèque et playlists M3U8
+
+En premier plan, Pulse Music actualise la bibliothèque après les changements signalés par Android. À partir d’Android 11, un jeton MediaStore persistant permet de sauter l’analyse quand les volumes et leur contenu n’ont pas changé depuis la dernière analyse réussie. Les empreintes restent calculées séquentiellement. **Analyse complète**, dans Paramètres, reste disponible pour les modifications que MediaStore ne signale pas.
+
+**Paramètres → Bibliothèque → Dossiers à exclure** masque un dossier et ses sous-dossiers de la collection, de la recherche et de l’accueil. Les fichiers, les favoris enregistrés, les playlists, la file actuelle et l’historique sont conservés. Les exclusions sont des préférences locales liées aux chemins de l’appareil.
+
+Dans **Playlists**, importez un M3U8 UTF-8 (jusqu’à 2 Mo et 5 000 entrées). L’aperçu montre les fichiers reconnus par leur chemin et permet de choisir manuellement parmi les candidats incertains. Les entrées sans fichier confirmé restent indisponibles dans la playlist. Vous pouvez les relier depuis Bibliothèque → Indisponibles lorsque le fichier devient visible. Une playlist conserve une seule entrée par titre déjà associé. L’export M3U8 conserve l’ordre et inclut les chemins des fichiers lorsqu’ils sont connus. Ce fichier peut révéler l’organisation de votre stockage. Sélectionnez sa destination avec le sélecteur Android.
+
+Dans **Statistiques**, choisissez les 7 derniers jours, le mois en cours, l’année en cours ou tout l’historique. Une écoute apparaît dans la période où elle a commencé, selon l’heure locale de l’appareil. Les [mesures de validation](docs/ROADMAP.md#mesures-sur-émulateur-android-11) détaillent le temps de contrôle et les requêtes par date.
+
 ## Sauvegardes et restauration
 
 Dans **Paramètres → Sauvegardes locales** :
@@ -84,7 +94,7 @@ Dans **Paramètres → Sauvegardes locales** :
 - **Tout sauvegarder** : playlists, favoris, humeurs, écoutes, préférence de reprise et égaliseur/profils.
 - **Importer une sauvegarde** : sélectionner un JSON Pulse Music et confirmer sa fusion.
 
-La destination est choisie avec le sélecteur de documents Android, sans accès général aux fichiers ni cloud imposé. Le JSON ne contient pas les fichiers audio, les droits d’accès aux URI ou la file de lecture courante. Il peut contenir votre historique musical : conservez-le dans un emplacement adapté.
+La destination est choisie avec le sélecteur de documents Android, sans accès général aux fichiers ni cloud imposé. Le JSON ne contient pas les fichiers audio, les droits d’accès aux URI ou la file de lecture courante. Il peut contenir votre historique musical et les chemins des entrées M3U8 indisponibles : conservez-le dans un emplacement adapté.
 
 L’import valide le format, les tailles et les références avant d’écrire. Les données Room sont fusionnées dans une transaction, sans supprimer les playlists actuelles. Un second import ne duplique pas les favoris, liens de playlist ou événements. Les titres sont rapprochés prudemment par identité/empreinte ; les nouveaux titres restent indisponibles jusqu’au prochain scan. Les noms et ordres déjà présents sont conservés ; les éléments manquants sont ajoutés à la suite. Les profils audio sont fusionnés par identifiant, avec une limite de 50 profils.
 
@@ -122,7 +132,7 @@ La variante release active la réduction de code et de ressources et exige les s
 
 Un module `app`, MVVM avec Repository. `core/model` définit les contrats et règles (recherche, identités, numérotation, liaison) ; `data/source` interroge MediaStore ; `data/database` contient Room et ses migrations ; `data/backup` gère le JSON portable ; `data/diagnostics` tient le journal local. `playback` possède l’unique lecteur, l’égaliseur de session et la minuterie. `feature/*` regroupe un écran par fonctionnalité (accueil, bibliothèque, recherche, playlists, lecteur, statistiques, paramètres) ; `MusicViewModel` et `SettingsViewModel` séparent la musique des réglages. DataStore conserve les préférences et profils.
 
-Le schéma Room 2 ajoute l’index de recherche, les métadonnées de scan et les humeurs. Le schéma 3 ajoute numéro de piste et de disque, artiste d’album, année et date d’ajout ; ces valeurs sont remplies à la prochaine analyse, sans recalculer les empreintes. Les migrations 1→2 et 2→3 préservent les données. Les schémas sont exportés dans `app/schemas`. Aucune migration destructive de secours.
+Le schéma Room 2 ajoute l’index de recherche, les métadonnées de scan et les humeurs. Le schéma 3 ajoute numéro de piste et de disque, artiste d’album, année et date d’ajout ; ces valeurs sont remplies à la prochaine analyse, sans recalculer les empreintes. Les migrations 1→2 et 2→3 préservent les données. Le schéma 4 ajoute le chemin des titres, le jeton MediaStore et un index sur la date des écoutes. La migration 3→4 préserve les données et la première analyse complète les chemins connus. Les schémas sont exportés dans `app/schemas`. Aucune migration destructive de secours.
 
 Une écoute compte une seule fois après 30 secondes réellement jouées, ou la moitié de la durée pour un titre plus court. Les pauses et déplacements dans le morceau n’ajoutent pas de temps. La file est enregistrée quand elle change ; l’index et la position toutes les 10 secondes pendant la lecture, ainsi qu’à la pause, au changement de titre et à l’arrêt. Une fermeture brutale peut perdre jusqu’à 10 secondes de position.
 
