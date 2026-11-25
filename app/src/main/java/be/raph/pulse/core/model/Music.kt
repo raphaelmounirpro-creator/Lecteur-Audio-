@@ -41,7 +41,7 @@ object CoverOrigin {
 data class CachedTrack(val externalId: String, val contentUri: String, val fingerprint: String, val scanStamp: String, val tagsVersion: Int = TAGS_VERSION)
 
 /** Raise when the tag reader changes, so the next scan reads the tags of every file again (fingerprints are kept). */
-const val TAGS_VERSION = 1
+const val TAGS_VERSION = 2
 data class ScanIssue(val name: String, val reason: String)
 data class ScanResult(val tracks: List<SourceTrack>, val issues: List<ScanIssue> = emptyList(), val reusedFingerprints: Int = 0)
 data class ScanProgress(val done: Int, val total: Int)

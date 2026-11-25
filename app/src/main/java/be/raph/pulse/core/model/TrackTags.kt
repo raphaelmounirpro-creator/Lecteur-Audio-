@@ -39,17 +39,24 @@ object LocalTagRules {
             albumArtist = fromMediaStore.albumArtist.takeUnless { it.isPlaceholder() }.orEmpty(),
             genre = fromMediaStore.genre.takeUnless { it.isPlaceholder() }.orEmpty(),
         )
-        return fromFile.clean().orElse(store).orElse(fromFileName(baseName))
+        val preferred = fromFile.clean().orElse(store)
+        val fromName = fromFileName(baseName)
+        if (preferred.artist.isNotBlank()) return preferred.orElse(fromName)
+
+        val fromTitle = fromFileName(preferred.title)
+        if (fromTitle.artist.isBlank()) return preferred.orElse(fromName)
+        return preferred.copy(title = fromTitle.title, artist = fromTitle.artist)
+            .orElse(fromTitle).orElse(fromName)
     }
 
     /** "01 - Artiste - Titre", "Artiste - Titre", "03. Titre" or "Titre". The track number is kept. */
     fun fromFileName(baseName: String): TrackTags {
         val number = LEADING_NUMBER.find(baseName)
         val rest = (if (number != null) baseName.substring(number.range.last + 1) else baseName).replace('_', ' ').trim()
-        val parts = rest.split(" - ", " – ").map(String::trim).filter(String::isNotEmpty)
+        val parts = rest.split(ARTIST_SEPARATOR, limit = 2).map(String::trim)
         val track = number?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it in 1..999 } ?: 0
         return when {
-            parts.size >= 2 -> TrackTags(title = parts.drop(1).joinToString(" - "), artist = parts.first(), trackNumber = track)
+            parts.size == 2 && parts.all(String::isNotBlank) -> TrackTags(title = parts[1], artist = parts[0], trackNumber = track)
             parts.size == 1 -> TrackTags(title = parts.single(), trackNumber = track)
             else -> TrackTags(title = baseName, trackNumber = track)
         }
@@ -79,6 +86,7 @@ object LocalTagRules {
     private fun String.isPlaceholder() = isBlank() || this == "<unknown>" || this == UNKNOWN_TITLE || this == UNKNOWN_ARTIST || this == UNKNOWN_ALBUM
 
     private val LEADING_NUMBER = Regex("^(\\d{1,3})\\s*(?:[-._)]\\s*|\\s+)")
+    private val ARTIST_SEPARATOR = Regex("\\s+[-–—]\\s+")
 
     private val ID3_GENRES = listOf(
         "Blues", "Classic Rock", "Country", "Dance", "Disco", "Funk", "Grunge", "Hip-Hop", "Jazz", "Metal",

@@ -11,8 +11,8 @@ android {
         applicationId = "be.raph.pulse"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.5.0"
+        versionCode = 9
+        versionName = "0.5.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Contact sent in the User-Agent of MusicBrainz requests, as its rules require (project page, never a personal address).
         val metadataContact = (project.findProperty("pulse.metadataContact") as String?) ?: "https://github.com/raphaelmounirpro-creator/Lecteur-Audio-"

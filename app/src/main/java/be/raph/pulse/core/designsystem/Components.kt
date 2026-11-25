@@ -63,8 +63,7 @@ fun GlassSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit)
 }
 
 /**
- * Bounded memory cache with parallel loading (no global lock). Failures caused by a missing
- * permission are not remembered, so artwork appears once access is granted.
+ * Bounded memory caches with parallel loading (no global lock).
  */
 private object ArtworkLoader {
     private val cache = object : LruCache<String, Bitmap>(16 * 1024 * 1024) {
@@ -75,10 +74,11 @@ private object ArtworkLoader {
     @OptIn(ExperimentalCoroutinesApi::class)
     private val loading = Dispatchers.IO.limitedParallelism(4)
 
-    suspend fun load(context: Context, artworkUri: String?, audioUri: String?, version: String, coverPath: String? = null): Bitmap? = withContext(loading) {
+    suspend fun load(context: Context, artworkUri: String?, audioUri: String?, version: String, coverPath: String?, reloadKey: Any?): Bitmap? = withContext(loading) {
         val key = "$coverPath|$artworkUri|$audioUri|$version"
+        val missingKey = "$key|$reloadKey"
         cache.get(key)?.let { return@withContext it }
-        if (missing.get(key) == true) return@withContext null
+        if (missing.get(missingKey) == true) return@withContext null
         var denied = false
         fun attempt(block: () -> Bitmap?): Bitmap? = try {
             block()
@@ -92,7 +92,7 @@ private object ArtworkLoader {
             ?: (if (Build.VERSION.SDK_INT >= 29 && audioUri != null) attempt { context.contentResolver.loadThumbnail(audioUri.toUri(), Size(MAX_SIDE, MAX_SIDE), null) } else null)
             ?: artworkUri?.let { uri -> attempt { decodeStream(context, uri.toUri()) } }
             ?: audioUri?.let { uri -> attempt { decodeEmbedded(context, uri.toUri()) } }
-        if (bitmap != null) cache.put(key, bitmap) else if (!denied) missing.put(key, true)
+        if (bitmap != null) cache.put(key, bitmap) else if (!denied) missing.put(missingKey, true)
         bitmap
     }
 
@@ -137,7 +137,11 @@ fun Artwork(
     coverPath: String? = null,
 ) {
     val context = LocalContext.current
-    val image by produceState<Bitmap?>(null, uri, audioUri, version, reloadKey, coverPath) { value = ArtworkLoader.load(context, uri, audioUri, version, coverPath) ?: value }
+    val image by androidx.compose.runtime.key(uri, audioUri, version, coverPath) {
+        produceState<Bitmap?>(null, reloadKey) {
+            value = ArtworkLoader.load(context, uri, audioUri, version, coverPath, reloadKey)
+        }
+    }
     Box(modifier.clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(Color(0xFF3D4B7A), Color(0xFF6D3786)))), contentAlignment = Alignment.Center) {
         image?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
             ?: Icon(NoteIcon, null, Modifier.size(noteSize), tint = Color.White.copy(alpha = .8f))

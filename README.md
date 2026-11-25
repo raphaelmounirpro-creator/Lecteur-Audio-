@@ -1,6 +1,10 @@
 # Pulse Music
 
-## [Télécharger l’APK Android 0.5.0 — préversion debug](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.5.0/Pulse-Music-0.5.0-debug.apk)
+## [Télécharger l’APK Android 0.5.1 — préversion debug](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.5.1/Pulse-Music-0.5.1-debug.apk)
+
+La 0.5.1 déduit l’artiste des titres au format « Artiste — Morceau » si le champ artiste est vide, réindexe les morceaux existants et corrige le rafraîchissement des pochettes. Elle utilise la même signature debug que la 0.5.0.
+
+[Notes de la 0.5.1](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/tag/v0.5.1) · [Empreinte SHA-256](https://github.com/raphaelmounirpro-creator/Lecteur-Audio-/releases/download/v0.5.1/SHA256SUMS-0.5.1.txt)
 
 **Android 8.0 minimum · Préversion de test · environ 15 Mo.** Le dépôt reste privé : connectez-vous à un compte GitHub autorisé pour télécharger les fichiers.
 

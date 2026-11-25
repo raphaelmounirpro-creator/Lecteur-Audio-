@@ -37,7 +37,7 @@ class LocalMusicSource(private val context: Context, private val artwork: Artwor
         try {
             val generations = MediaStore.getExternalVolumeNames(context).sorted()
                 .joinToString(",") { volume -> "$volume:${MediaStore.getVersion(context, volume)}:${MediaStore.getGeneration(context, volume)}" }
-            "${MediaStore.getVersion(context)}|$generations"
+            "${MediaStore.getVersion(context)}|$generations|tags:$TAGS_VERSION"
         } catch (_: RuntimeException) {
             null // Unknown state: the caller performs a normal scan.
         }
@@ -188,13 +188,24 @@ class LocalMusicSource(private val context: Context, private val artwork: Artwor
     }
 
     /** Embedded picture first, then cover.jpg, folder.jpg, front.jpg… in the same folder. */
-    private fun resolveCover(fingerprint: String, picture: ByteArray?, audioPath: String): Pair<String, String>? = try {
-        picture?.let { artwork.save("embedded:$fingerprint", it) }?.let { it to CoverOrigin.EMBEDDED }
-            ?: audioPath.takeIf(String::isNotBlank)?.let(ArtworkStore::folderCover)
+    private fun resolveCover(fingerprint: String, picture: ByteArray?, audioPath: String): Pair<String, String>? {
+        val embedded = try {
+            picture?.let { artwork.save("embedded:$fingerprint", it) }
+        } catch (_: IOException) {
+            null
+        }
+        if (embedded != null) return embedded to CoverOrigin.EMBEDDED
+
+        return try {
+            audioPath.takeIf(String::isNotBlank)?.let(ArtworkStore::folderCover)
+                ?.takeIf { it.length() in 1..ArtworkStore.MAX_INPUT.toLong() }
                 ?.let { file -> artwork.save("folder:${file.absolutePath}:${file.lastModified()}", file.readBytes()) }
                 ?.let { it to CoverOrigin.FOLDER }
-    } catch (_: Exception) {
-        null // Unreadable image or folder (Android 13+ only grants audio files): the generic cover is shown.
+        } catch (_: IOException) {
+            null
+        } catch (_: SecurityException) {
+            null
+        }
     }
 
     private fun validateAudio(uri: Uri) {
