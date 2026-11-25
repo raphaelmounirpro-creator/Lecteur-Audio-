@@ -1,5 +1,14 @@
 # Journal des versions
 
+
+## 0.5.0 — 25 novembre 2026
+
+- Import/export M3U8 avec aperçu et rapprochement manuel ; entrées indisponibles conservées.
+- Exclusion réversible de dossiers, jeton MediaStore persistant et actualisation au premier plan.
+- Statistiques sur 7 jours, le mois, l’année ou tout l’historique.
+- Tags et pochettes intégrés aux fichiers, corrections locales des informations.
+- Recherche facultative MusicBrainz/Cover Art Archive (seule fonction réseau) : nouvel essai si le service est chargé, échecs repris, pochette de l’album en repli.
+- Migrations Room 3→4→5 sans perte de données.
 ## 0.4.1 — 24 novembre 2026
 
 - Écran En écoute : vinyle noir, bras de lecture, progression circulaire et barre de progression.
