@@ -20,6 +20,7 @@ import be.raph.pulse.data.database.ListeningEvent
 import be.raph.pulse.data.database.MusicDatabase
 import be.raph.pulse.data.repository.M3uEntry
 import be.raph.pulse.data.repository.MusicRepository
+import be.raph.pulse.data.source.LocalDeleteResult
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -150,6 +151,13 @@ class LibraryEvolutionTest {
             }
             val added = app.repository.tracks.first().single { it.available && it.contentUri == uri.toString() }
             assertTrue(added.mediaPath.endsWith("/Music/PulseQA/Pulse-observer-QA.wav"))
+            val source = app.localMusicSource
+            assertTrue(runCatching {
+                source.delete(added.externalId, added.contentUri, added.mediaPath, "empreinte obsolète", retry = false)
+            }.exceptionOrNull() is IllegalStateException)
+            assertTrue(source.delete(added.externalId, added.contentUri, added.mediaPath, added.fingerprint, retry = false)
+                is LocalDeleteResult.NeedsConsent)
+            resolver.openFileDescriptor(uri, "r")!!.close() // Preparing consent has not deleted the file.
             resolver.delete(uri, null, null)
             created = null
             withTimeout(15_000) {

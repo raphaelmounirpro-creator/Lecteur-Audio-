@@ -202,6 +202,14 @@ class PlayerController(
 
     fun move(index: Int, delta: Int) { controller?.apply { if (index + delta in 0 until mediaItemCount) moveMediaItem(index, index + delta) } }
     fun remove(index: Int) { controller?.apply { if (index in 0 until mediaItemCount) removeMediaItem(index) } }
+
+    fun removeTrack(trackId: String) {
+        controller?.apply {
+            for (index in mediaItemCount - 1 downTo 0) {
+                if (getMediaItemAt(index).mediaId == trackId) removeMediaItem(index)
+            }
+        }
+    }
     fun clearMessage() { mutableState.update { it.copy(message = null) } }
 
     fun release() {

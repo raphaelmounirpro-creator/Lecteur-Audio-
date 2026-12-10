@@ -1,11 +1,13 @@
 package be.raph.pulse.feature
 
 import android.app.Application
+import android.os.Build
 import android.net.Uri
 import be.raph.pulse.data.repository.M3uMatch
 import be.raph.pulse.data.repository.readM3u
 import be.raph.pulse.data.repository.writeM3u
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import be.raph.pulse.PulseApplication
 import be.raph.pulse.core.model.Mood
@@ -15,6 +17,7 @@ import be.raph.pulse.core.model.TrackSort
 import be.raph.pulse.data.database.Track
 import be.raph.pulse.data.database.folder
 import be.raph.pulse.data.database.isExcludedBy
+import be.raph.pulse.data.source.LocalDeleteResult
 import be.raph.pulse.feature.library.LibraryIndex
 import be.raph.pulse.playback.PlayerController
 import kotlinx.coroutines.*
@@ -24,7 +27,7 @@ import kotlinx.coroutines.sync.withLock
 
 /** Library, playlists and playback. Settings, backups and diagnostics live in [be.raph.pulse.feature.settings.SettingsViewModel]. */
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
-class MusicViewModel(application: Application) : AndroidViewModel(application) {
+class MusicViewModel(application: Application, private val savedState: SavedStateHandle) : AndroidViewModel(application) {
     private val app = application as PulseApplication
     private val repository = app.repository
     private val sharing = SharingStarted.WhileSubscribed(5_000)
@@ -76,6 +79,75 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     val sleepTimer = app.sleepTimer
 
     private val refreshMutex = Mutex()
+    private val pendingDeletion = MutableStateFlow(savedState.get<Array<String>>(PENDING_DELETION))
+    private val _deleteRequest = MutableStateFlow<LocalDeleteResult?>(null)
+    internal val deleteRequest = _deleteRequest.asStateFlow()
+    val deletingTrack = pendingDeletion.map { it != null }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, pendingDeletion.value != null)
+
+    fun canDelete(track: Track): Boolean = track.available && track.sourceId == app.localMusicSource.sourceId
+
+    fun deleteTrack(track: Track) {
+        if (!canDelete(track) || pendingDeletion.value != null) return
+        pendingDeletion.value = deletionIdentity(track)
+        runDeletion(retry = false)
+    }
+
+    internal fun takeDeleteRequest(): LocalDeleteResult? = _deleteRequest.getAndUpdate { null }?.also {
+        savedState[PENDING_DELETION] = pendingDeletion.value
+    }
+
+    private fun clearDeletion() {
+        savedState[PENDING_DELETION] = null
+        pendingDeletion.value = null
+    }
+
+    internal fun onDeleteResult(approved: Boolean) {
+        if (pendingDeletion.value == null) return
+        if (!approved) {
+            clearDeletion()
+            notice.value = "Suppression annulée."
+        } else if (Build.VERSION.SDK_INT >= 30) {
+            viewModelScope.launch { finishDeletion() }
+        } else {
+            runDeletion(retry = true)
+        }
+    }
+
+    internal fun onDeleteLaunchFailed(failure: Exception) {
+        app.diagnostics.record("Suppression du fichier", failure)
+        clearDeletion()
+        error.value = "La confirmation Android n’a pas pu être ouverte. Réessayez."
+    }
+
+    private fun runDeletion(retry: Boolean) = viewModelScope.launch {
+        val target = pendingDeletion.value ?: return@launch
+        try {
+            val track = repository.tracks(listOf(target.first())).singleOrNull()
+            check(track != null && canDelete(track) && target.contentEquals(deletionIdentity(track)))
+            when (val result = app.localMusicSource.delete(track.externalId, track.contentUri, track.mediaPath, track.fingerprint, retry)) {
+                LocalDeleteResult.Deleted -> finishDeletion()
+                else -> _deleteRequest.value = result
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            app.diagnostics.record("Suppression du fichier", failure)
+            clearDeletion()
+            error.value = "Impossible de supprimer ce fichier. Actualisez la bibliothèque et réessayez."
+        }
+    }
+
+    private suspend fun finishDeletion() {
+        val target = pendingDeletion.value ?: return
+        player.removeTrack(target.first())
+        scanLibrary(full = false, onlyIfChanged = false)
+        clearDeletion()
+        notice.value = "Fichier supprimé du téléphone."
+    }
+
+    private fun deletionIdentity(track: Track) =
+        arrayOf(track.trackId, track.externalId, track.contentUri, track.mediaPath, track.fingerprint)
 
     fun refresh(full: Boolean = false) {
         if (scanning.value) return
@@ -207,4 +279,8 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     override fun onCleared() { player.release() }
+
+    private companion object {
+        const val PENDING_DELETION = "pendingLocalTrackDeletion"
+    }
 }

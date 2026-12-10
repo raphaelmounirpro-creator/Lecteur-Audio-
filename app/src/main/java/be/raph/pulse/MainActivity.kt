@@ -1,6 +1,7 @@
 package be.raph.pulse
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -12,6 +13,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -22,6 +24,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import be.raph.pulse.core.designsystem.PulseTheme
+import be.raph.pulse.data.source.LocalDeleteResult
 import be.raph.pulse.feature.MusicViewModel
 import be.raph.pulse.feature.common.LibraryAccess
 import be.raph.pulse.feature.settings.SettingsViewModel
@@ -37,6 +40,22 @@ class MainActivity : ComponentActivity() {
             PulseTheme {
                 val model: MusicViewModel = viewModel()
                 val settings: SettingsViewModel = viewModel()
+                val deleteConsent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+                    model.onDeleteResult(result.resultCode == Activity.RESULT_OK)
+                }
+                val deletePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission(), model::onDeleteResult)
+                val deleteRequest by model.deleteRequest.collectAsState()
+                LaunchedEffect(deleteRequest) {
+                    try {
+                        when (val request = model.takeDeleteRequest()) {
+                            is LocalDeleteResult.NeedsConsent -> deleteConsent.launch(IntentSenderRequest.Builder(request.sender).build())
+                            LocalDeleteResult.NeedsStoragePermission -> deletePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                            LocalDeleteResult.Deleted, null -> Unit
+                        }
+                    } catch (failure: IllegalStateException) {
+                        model.onDeleteLaunchFailed(failure)
+                    }
+                }
                 var allowed by remember { mutableStateOf(granted()) }
                 // Once Android stops showing the request, only the app settings can grant access.
                 var deniedPermanently by rememberSaveable { mutableStateOf(false) }

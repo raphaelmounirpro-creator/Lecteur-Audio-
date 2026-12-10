@@ -1,5 +1,10 @@
 package be.raph.pulse.data.source
 
+import android.Manifest
+import android.app.RecoverableSecurityException
+import android.content.IntentSender
+import android.content.pm.PackageManager
+
 import android.content.ContentUris
 import android.content.Context
 import android.database.Cursor
@@ -16,6 +21,12 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
 import java.io.IOException
 import java.security.MessageDigest
+
+internal sealed interface LocalDeleteResult {
+    data object Deleted : LocalDeleteResult
+    data object NeedsStoragePermission : LocalDeleteResult
+    data class NeedsConsent(val sender: IntentSender) : LocalDeleteResult
+}
 
 class LocalMusicSource(private val context: Context, private val artwork: ArtworkStore = ArtworkStore(java.io.File(context.filesDir, "artwork"))) : MusicSource {
     override val sourceId = "local:mediastore"
@@ -230,6 +241,42 @@ class LocalMusicSource(private val context: Context, private val artwork: Artwor
             }
         } ?: throw IOException("Fichier inaccessible")
         return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    internal suspend fun delete(
+        externalId: String,
+        expectedUri: String,
+        expectedPath: String,
+        expectedFingerprint: String,
+        retry: Boolean,
+    ): LocalDeleteResult = withContext(Dispatchers.IO) {
+        val uri = ContentUris.withAppendedId(collection, externalId.toLong())
+        require(uri.toString() == expectedUri && expectedFingerprint.isNotBlank())
+        val resolver = context.contentResolver
+        val modern = Build.VERSION.SDK_INT >= 30
+        val columns = if (modern) arrayOf("_data", "volume_name") else arrayOf("_data")
+        val volume = checkNotNull(resolver.query(uri, columns, "is_music != 0", null, null)).use { cursor ->
+            check(cursor.moveToFirst() && cursor.getString(0).orEmpty() == expectedPath)
+            if (modern) cursor.getString(1) else null
+        }
+        check(fingerprint(uri) == expectedFingerprint)
+        if (Build.VERSION.SDK_INT >= 30) {
+            val concreteUri = ContentUris.withAppendedId(MediaStore.Audio.Media.getContentUri(checkNotNull(volume)), externalId.toLong())
+            return@withContext LocalDeleteResult.NeedsConsent(MediaStore.createDeleteRequest(resolver, listOf(concreteUri)).intentSender)
+        }
+        if (Build.VERSION.SDK_INT < 29 &&
+            context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+        ) return@withContext LocalDeleteResult.NeedsStoragePermission
+        try {
+            check(resolver.delete(uri, null, null) == 1)
+            LocalDeleteResult.Deleted
+        } catch (denied: SecurityException) {
+            if (Build.VERSION.SDK_INT == 29 && !retry && denied is RecoverableSecurityException) {
+                LocalDeleteResult.NeedsConsent(denied.userAction.actionIntent.intentSender)
+            } else {
+                throw denied
+            }
+        }
     }
 
     override suspend fun resolvePlayback(externalId: String) =

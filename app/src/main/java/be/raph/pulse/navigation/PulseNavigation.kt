@@ -3,6 +3,8 @@ package be.raph.pulse.navigation
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -171,9 +173,10 @@ private fun UserMessages(model: MusicViewModel, settings: SettingsViewModel, sna
 @Composable
 private fun TrackActions(track: Track, model: MusicViewModel, access: LibraryAccess, connected: Boolean, close: () -> Unit) {
     var step by remember(track.trackId) { mutableStateOf("menu") }
+    val deletingTrack by model.deletingTrack.collectAsStateWithLifecycle()
     when (step) {
         "menu" -> ModalBottomSheet(onDismissRequest = close) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(track.title, style = MaterialTheme.typography.titleLarge)
                 if (track.available) {
                     TextButton(onClick = { model.player.add(track); close() }, enabled = access.allowed && connected) { Text("Ajouter à la file d’attente") }
@@ -184,11 +187,33 @@ private fun TrackActions(track: Track, model: MusicViewModel, access: LibraryAcc
                 }
                 TextButton(onClick = { step = "playlist" }) { Text("Ajouter à une playlist") }
                 TextButton(onClick = { step = "mood" }) { Text("Classer dans un mix d’humeur") }
+                if (model.canDelete(track)) {
+                    TextButton(onClick = { step = "delete" }, enabled = access.allowed && !deletingTrack,
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    ) { Text("Supprimer du téléphone") }
+                }
             }
         }
         "playlist" -> PlaylistPicker(track, model, close)
         "mood" -> MoodPicker(track, model, close)
         "relink" -> RelinkDialog(track, model, close)
+        "delete" -> AlertDialog(
+            onDismissRequest = close,
+            title = { Text("Supprimer le fichier audio ?") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("${track.title} · ${track.artist}", style = MaterialTheme.typography.titleSmall)
+                    if (track.mediaPath.isNotBlank()) Text(track.mediaPath, style = MaterialTheme.typography.bodySmall)
+                    Text("Ce fichier sera définitivement effacé du téléphone. Pulse Music conserve ses favoris, playlists et écoutes.")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { model.deleteTrack(track); close() }, enabled = access.allowed && !deletingTrack,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) { Text("Supprimer") }
+            },
+            dismissButton = { TextButton(onClick = close) { Text("Annuler") } },
+        )
         "remove" -> AlertDialog(
             onDismissRequest = close,
             title = { Text("Retirer « ${track.title} » ?") },
