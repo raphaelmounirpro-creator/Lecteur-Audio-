@@ -1,6 +1,7 @@
 package be.raph.pulse
 
 import android.graphics.Bitmap
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -44,7 +45,8 @@ class NavigationTest {
     }
 
     @Test fun statisticsPeriodsAreSelectableFromHome() {
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Vos écoutes"))
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+            .performScrollToNode(hasText("Vos écoutes"))
         compose.onNodeWithText("Vos écoutes").performClick()
         compose.onNodeWithText("Période · Tout l’historique").performClick()
         compose.onNodeWithText("7 derniers jours").performClick()
